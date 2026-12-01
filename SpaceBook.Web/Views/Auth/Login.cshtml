@@ -1,0 +1,120 @@
+﻿@{
+    Layout = null;
+    ViewData["Title"] = "Đăng nhập";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập — SpaceBook</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+        .auth-visual {
+            background: linear-gradient(145deg, #1e3a8a, #2563eb 60%, #3b82f6);
+            color: #fff; padding: 50px 60px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            position: relative; overflow: hidden;
+        }
+        .auth-visual::after {
+            content: ""; position: absolute; inset: auto -80px -80px auto;
+            width: 320px; height: 320px; border-radius: 50%; background: #ffffff10;
+        }
+        .auth-visual h1 { font-size: 38px; line-height: 1.25; margin: 14px 0 20px; letter-spacing: -1px; color: #fff; }
+        .auth-visual p { font-size: 13px; line-height: 1.9; color: #ffffffcc; }
+        .auth-visual .sb-eyebrow { color: #ffffffaa; }
+        .auth-visual > small { color: #ffffff88; font-size: 10px; }
+        .auth-brand { display: flex; align-items: center; font-size: 26px; font-weight: 750; letter-spacing: -1.2px; gap: 9px; color: #fff; }
+        .auth-brand .sb-brand-icon { font-size: 18px; }
+        .auth-brand .sb-brand-period { color: #93c5fd; margin-left: -9px; }
+        .auth-form { display: flex; align-items: center; justify-content: center; padding: 40px; }
+        .auth-inner { width: 100%; max-width: 400px; }
+        .auth-inner h1 { font-size: 26px; margin: 6px 0 10px; }
+        .auth-inner > p { font-size: 12px; color: var(--sb-text-muted); margin-bottom: 26px; }
+        .auth-options {
+            display: flex; justify-content: space-between; align-items: center;
+            margin: 4px 0 20px; font-size: 10px; color: #7a879b;
+        }
+        .auth-options label { display: flex; gap: 6px; align-items: center; }
+        .auth-switch { text-align: center; font-size: 11px; color: var(--sb-text-muted); margin-top: 20px; }
+        .auth-switch a { color: #4779dc; font-weight: 500; }
+        .demo-note { text-align: center; font-size: 9px; color: #a5aeba; margin-top: 14px; }
+        .auth-error {
+            background: #fff2f2; border: 1px solid #f8dddd; color: #d66b6b;
+            border-radius: 7px; padding: 10px 12px; font-size: 11px; margin-bottom: 16px;
+        }
+        @@media (max-width: 900px) {
+            .auth-page { grid-template-columns: 1fr; }
+            .auth-visual { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="auth-page">
+    <div class="auth-visual">
+        <div class="auth-brand">
+            <span class="sb-brand-icon"><i class="bi bi-book"></i></span>
+            SpaceBook<span class="sb-brand-period">.</span>
+        </div>
+        <div>
+            <span class="sb-eyebrow">KHÔNG GIAN CHO TRI THỨC</span>
+            <h1>Một không gian.<br />Ngàn ý tưởng lớn.</h1>
+            <p>
+                Kết nối giảng đường, tối ưu nguồn lực.<br />
+                Quản lý và đặt phòng học dễ dàng hơn bao giờ hết.
+            </p>
+        </div>
+        <small>© 2024 SpaceBook. Hệ thống quản lý phòng học đại học.</small>
+    </div>
+
+    <div class="auth-form">
+        <div class="auth-inner">
+            <div class="sb-eyebrow">UNIVERSITY ROOM BOOKING</div>
+            <h1>Chào mừng trở lại</h1>
+            <p>Đăng nhập để quản lý không gian học tập của bạn.</p>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="auth-error">@ViewBag.Error</div>
+            }
+
+            <form method="post" asp-controller="Auth" asp-action="Login">
+                <label class="sb-field">
+                    <span>Email hoặc tên đăng nhập</span>
+                    <input name="email" type="text" required placeholder="Nhập email trường học của bạn" />
+                </label>
+                <label class="sb-field">
+                    <span>Mật khẩu</span>
+                    <input name="password" type="password" minlength="6" required placeholder="Nhập mật khẩu của bạn" />
+                </label>
+                <label class="sb-field">
+                    <span>Vai trò trình diễn</span>
+                    <select name="role">
+                        <option value="user">Người đặt phòng</option>
+                        <option value="manager" selected>Nhân viên quản lý</option>
+                        <option value="admin">Quản trị viên</option>
+                    </select>
+                </label>
+
+                <div class="auth-options">
+                    <label>
+                        <input type="checkbox" /> Ghi nhớ đăng nhập
+                    </label>
+                    <a href="#" class="sb-text-link">Quên mật khẩu?</a>
+                </div>
+
+                <button type="submit" class="btn-sb primary full">
+                    Đăng nhập <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+
+            <p class="auth-switch">Chưa có tài khoản? <a href="#">Đăng ký ngay</a></p>
+            <p class="demo-note">Prototype tương tác · Không sử dụng thông tin thật</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

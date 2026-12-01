@@ -1,0 +1,236 @@
+﻿@{
+    ViewData["Title"] = "Tổng quan";
+    var role = Context.Session.GetString("Role") ?? "manager";
+    var fullName = Context.Session.GetString("FullName") ?? "Khách";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <div class="sb-eyebrow">KHÔNG GIAN HIỆU QUẢ, KẾT NỐI TRI THỨC</div>
+        <h1>
+            @(role == "user" ? $"Xin chào, {fullName}"
+                : role == "admin" ? "Tổng quan hệ thống"
+                : "Tổng quan quản lý")
+            <span class="sb-heading-dot"></span>
+        </h1>
+        <p>
+            @(role == "user"
+                ? "Một không gian phù hợp cho những ý tưởng lớn của bạn."
+                : $"Chào mừng trở lại, {fullName}. Cùng xem hoạt động hôm nay nhé.")
+        </p>
+    </div>
+    <div class="sb-heading-actions">
+        <span class="sb-date-pill">
+            <i class="bi bi-calendar3"></i> Thứ Năm, 24 tháng 10, 2024
+        </span>
+        <a class="btn-sb primary" asp-controller="Search" asp-action="Index">
+            <i class="bi bi-plus-lg"></i> Đặt phòng ngay
+        </a>
+    </div>
+</div>
+
+<!-- ============ STATS ============ -->
+<div class="sb-stats">
+    @{
+        var (labels, values) = role == "user"
+        ? (new[] { "Tổng lượt đặt phòng", "Yêu cầu chờ duyệt", "Lịch đã được duyệt", "Lịch sắp diễn ra" },
+        new[] { "24", "02", "18", "04" })
+        : role == "admin"
+        ? (new[] { "Tổng số tài khoản", "Tổng số phòng", "Tổng lượt đặt phòng", "Yêu cầu chờ duyệt" },
+        new[] { "1.248", "48", "1.286", "12" })
+        : (new[] { "Tổng số phòng", "Phòng đang hoạt động", "Phòng đang bảo trì", "Yêu cầu chờ duyệt" },
+        new[] { "48", "42", "06", "12" });
+
+        var icons = new[] { "door-open", "check-circle", "gear", "clock" };
+        var trends = new[] { "↑ 4", "↑ 6", "− 2", "↑ 4" };
+    }
+    @for (int i = 0; i < 4; i++)
+    {
+        <button class="sb-stat" onclick="location.href='/@(i == 3 ? "Requests" : "Rooms")'">
+            <div class="sb-stat-top">
+                <span>@labels[i]</span>
+                <span class="sb-stat-icon s@i"><i class="bi bi-@icons[i]"></i></span>
+            </div>
+            <div class="sb-stat-value">
+                @values[i]
+                <span class="sb-trend @(i == 2 ? "neutral" : "")">@trends[i]</span>
+            </div>
+            <p>
+                @(i == 3 ? "Cần được xét duyệt"
+                    : i == 2 ? "Đang được xử lý"
+                    : "So với tháng trước")
+                @if (i == 3)
+                {
+                    <i class="bi bi-arrow-right"></i>
+                }
+            </p>
+        </button>
+    }
+</div>
+
+<!-- ============ CHART ROW ============ -->
+<div class="sb-charts">
+    <section class="sb-panel">
+        <div class="sb-panel-head">
+            <div>
+                <h2>Tần suất sử dụng phòng</h2>
+                <p>Tổng quan mức độ sử dụng phòng trong tuần</p>
+            </div>
+            <select style="width:auto; padding:7px 9px; font-size:10px;">
+                <option>Tuần này</option>
+                <option>Tuần trước</option>
+            </select>
+        </div>
+        <div style="padding: 0 20px 20px;">
+            <canvas id="usageChart" height="180"></canvas>
+        </div>
+    </section>
+
+    <section class="sb-panel" style="padding-bottom:20px;">
+        <div class="sb-panel-head">
+            <div>
+                <h2>Phân bố theo tòa nhà</h2>
+                <p>Tỷ lệ sử dụng các phòng học</p>
+            </div>
+        </div>
+        <div style="display:flex; justify-content:center; padding-bottom:20px;">
+            <canvas id="buildingChart" width="200" height="200"></canvas>
+        </div>
+    </section>
+</div>
+
+<!-- ============ BẢNG YÊU CẦU MỚI ============ -->
+<section class="sb-panel" style="margin-top:22px;">
+    <div class="sb-panel-head">
+        <div style="display:flex; align-items:center; gap:11px;">
+            <h2>Yêu cầu đặt phòng mới nhất</h2>
+            <span style="font-size:8px; background:#fff6e6; border:1px solid #ffedce; color:#dca448; padding:3px 6px; border-radius:4px;">
+                12 yêu cầu mới
+            </span>
+        </div>
+        <a class="sb-text-link" asp-controller="Requests" asp-action="Index">
+            Xem tất cả <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    <div class="sb-table-scroll">
+        <table class="sb-table">
+            <thead>
+                <tr>
+                    <th>Mã yêu cầu</th>
+                    <th>Người đặt</th>
+                    <th>Phòng</th>
+                    <th>Ngày sử dụng</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var rows = new[]
+                    {
+                ("#BK0128", "Nguyễn Văn An", "Sinh viên", "A101", "24/10/2024", "08:00 – 10:00", "Chờ duyệt"),
+                ("#BK0127", "Trần Thị Minh", "Giảng viên", "B101", "24/10/2024", "09:00 – 11:30", "Chờ duyệt"),
+                ("#BK0126", "Lê Hoàng Nam", "Sinh viên", "A201", "24/10/2024", "13:00 – 15:00", "Đã duyệt"),
+                ("#BK0125", "Phạm Thị Hà", "Giảng viên", "C301", "24/10/2024", "14:00 – 16:00", "Đã duyệt"),
+                        };
+                    var initialsList = new[] { "NA", "TM", "LN", "PH" };
+                }
+                @for (int i = 0; i < rows.Length; i++)
+                {
+                    var r = rows[i];
+                    var badgeClass = r.Item7 == "Chờ duyệt" ? "amber" : r.Item7 == "Đã duyệt" ? "green" : "gray";
+                    <tr>
+                        <td><a href="/Requests/Detail" class="sb-text-link">@r.Item1</a></td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:9px;">
+                                <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@initialsList[i]</span>
+                                <div>
+                                    <strong>@r.Item2</strong>
+                                    <small>@r.Item3</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span style="background:#f2f5fa; border:1px solid #e9edf3; color:#65748c; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.Item4</span></td>
+                        <td>@r.Item5</td>
+                        <td style="color:#9aa4b3;">@r.Item6</td>
+                        <td><span class="sb-badge @badgeClass">@r.Item7</span></td>
+                        <td style="text-align:right;"><a href="/Requests/Detail" class="sb-text-link">Chi tiết ↗</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Styles {
+    <style>
+        .sb-panel-head {
+            padding: 20px 21px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+            .sb-panel-head h2 {
+                margin: 0;
+            }
+
+            .sb-panel-head p {
+                font-size: 10px;
+                color: #96a0b1;
+                margin: 6px 0 0;
+            }
+
+        .sb-charts {
+            display: grid;
+            grid-template-columns: 1.7fr 1fr;
+            gap: 22px;
+        }
+
+        @@media (max-width: 1024px) {
+            .sb-charts {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        // Bar chart — port từ usageChart trong App.tsx
+        new Chart(document.getElementById('usageChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'],
+                datasets: [
+                    { label: 'Tuần này', data: [55, 74, 61, 85, 69, 40, 25], backgroundColor: '#5183ed', borderRadius: 4, barPercentage: 0.5 },
+                    { label: 'Tuần trước', data: [36, 48, 40, 55, 45, 26, 16], backgroundColor: '#dfe9fd', borderRadius: 4, barPercentage: 0.5 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, max: 100, ticks: { stepSize: 25, font: { size: 9 }, callback: v => v + '%' }, grid: { color: '#f0f3f7' } },
+                    x: { ticks: { font: { size: 9 } }, grid: { display: false } }
+                }
+            }
+        });
+
+        // Donut chart
+        new Chart(document.getElementById('buildingChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Tòa A', 'Tòa B', 'Tòa C'],
+                datasets: [{ data: [45, 32, 23], backgroundColor: ['#5183ed', '#9d8ce9', '#bed3fa'], borderWidth: 0 }]
+            },
+            options: {
+                cutout: '70%',
+                plugins: { legend: { display: false } }
+            }
+        });
+    </script>
+}

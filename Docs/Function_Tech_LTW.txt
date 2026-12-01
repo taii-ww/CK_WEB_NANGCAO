@@ -1,0 +1,233 @@
+KẾ HOẠCH TRIỂN KHAI ĐỀ TÀI CUỐI KỲ (BẢN CHỈNH SỬA)
+Tên đề tài: Xây dựng Hệ thống Quản lý và Đặt lịch Phòng học, Phòng họp tích hợp Trí tuệ nhân tạo (AI) dự báo mức độ kín phòng
+Môn học: Lập trình Web nâng cao
+Hướng công nghệ: RESTful API & Frontend (10 điểm) + Mô hình học máy (1 điểm)
+Công nghệ cốt lõi: C# | .NET 6 | Visual Studio 2022 | SQL Server
+
+======================================================================
+PHẦN 0: CÁC QUYẾT ĐỊNH ĐÃ CHỐT CỦA NHÓM
+======================================================================
+
+1. Chỉ dùng SQL Server làm hệ quản trị cơ sở dữ liệu.
+2. Dùng .NET 6 (ASP.NET Core 6) cho cả Backend và Frontend.
+3. KHÔNG làm GraphQL. Chỉ làm RESTful API.
+4. Chỉ dùng Entity Framework Core + LINQ cho tầng dữ liệu (không dùng ADO.NET thuần để tránh rối và lệch nhau giữa các thành viên).
+
+Lưu ý về .NET 6: đây là bản đã hết thời gian hỗ trợ chính thức của Microsoft (từ tháng 11/2024),
+nhưng vẫn chạy và build bình thường cho bài tập. Cần cài .NET 6 SDK (nếu Visual Studio 2022 của
+bạn là bản mới và không thấy .NET 6 thì cài thêm .NET 6 SDK từ trang chủ dotnet.microsoft.com).
+Toàn bộ NuGet phải chọn phiên bản 6.0.x (xem Phần 2), tuyệt đối không cài bản 7.x/8.x vào project .NET 6.
+
+======================================================================
+PHẦN 1: CÔNG NGHỆ CỐT LÕI (NÊN DÙNG, BÁM THEO TÀI LIỆU THẦY)
+======================================================================
+
+1. Ngôn ngữ: C#
+2. IDE: Visual Studio 2022
+3. Cơ sở dữ liệu: Microsoft SQL Server (SQL Server Express hoặc Developer đều được)
+4. Kiến trúc: tách riêng 2 project
+   - Project 1: ASP.NET Core Web API (.NET 6) - xử lý nghiệp vụ và truy cập CSDL.
+   - Project 2: ASP.NET Core MVC (.NET 6) - giao diện, chỉ gọi API, KHÔNG truy cập CSDL trực tiếp.
+5. Tầng truy cập dữ liệu: Entity Framework Core 6 + LINQ to Entities.
+   - LƯU Ý QUAN TRỌNG: file PDF "LINQ and Entity Framework" của thầy hướng dẫn tạo file EDMX
+     (Add New Item -> ADO.NET Entity Data Model). Cách đó chỉ dùng cho EF6 trên .NET Framework.
+     Project .NET 6 dùng EF Core nên KHÔNG có EDMX designer.
+   - Cách làm đúng trên .NET 6 (Database First): dùng lệnh Scaffold-DbContext trong
+     Package Manager Console (xem Phần 5). Phần LINQ (from/where/join/orderby/group by) trong tài
+     liệu thầy vẫn áp dụng y nguyên.
+6. Mẫu thiết kế API: bám theo file "Demo RESTful API" của thầy
+   - AppDbContext, IRepository<T>, Repository<T> (generic), Dependency Injection (AddScoped).
+   - Controller dùng [ApiController], [Route("api/[controller]")].
+7. Mã trạng thái HTTP chuẩn: 200 OK, 201 Created, 204 No Content, 400 Bad Request,
+   401 Unauthorized, 403 Forbidden, 404 Not Found, 409 Conflict (trùng lịch).
+8. Xử lý ngoại lệ (bài 8): dùng try-catch-finally ở những chỗ cần xử lý riêng, KẾT HỢP một
+   middleware bắt lỗi toàn cục để API luôn trả về JSON lỗi gọn gàng, không lộ chi tiết lỗi nội bộ.
+9. Xác thực & phân quyền: JWT Bearer cho API, [Authorize(Roles = "Admin")] để phân quyền.
+   Frontend lưu JWT trong Session phía server.
+10. Tài liệu API: Swagger (Swashbuckle) - tích hợp sẵn khi tạo project Web API.
+
+======================================================================
+PHẦN 2: CÔNG NGHỆ ĐỀ XUẤT VÀ DANH SÁCH GÓI NUGET (.NET 6)
+======================================================================
+
+Backend (Web API, .NET 6):
+ - Microsoft.EntityFrameworkCore.SqlServer      (phiên bản 6.0.x)
+ - Microsoft.EntityFrameworkCore.Tools          (phiên bản 6.0.x)
+ - Microsoft.AspNetCore.Authentication.JwtBearer (phiên bản 6.0.x)
+ - Swashbuckle.AspNetCore                        (có sẵn trong template; bản 6.x)
+ - BCrypt.Net-Next                               (băm mật khẩu)
+ - Microsoft.ML và Microsoft.ML.FastTree         (học máy, xem Phần 3-C)
+
+Frontend (MVC, .NET 6):
+ - Bootstrap 5 (giao diện), JavaScript (Fetch/Ajax cho các thao tác nhỏ)
+ - FullCalendar (hiển thị lịch đặt phòng)
+ - Chart.js (biểu đồ thống kê và dự báo)
+ - IHttpClientFactory (gọi API từ MVC Controller)
+
+Công cụ: Git & GitHub (quản lý mã nguồn), Postman + Swagger (test API), SQL Server Management Studio.
+
+Cách Frontend gọi API (khuyến nghị):
+ - Trình duyệt -> MVC Controller -> (HttpClient) -> Web API -> SQL Server.
+ - Đăng nhập: MVC gọi POST /api/auth/login, nhận JWT, lưu vào Session, các lần gọi sau tự gắn
+   header "Authorization: Bearer <token>".
+ - Ưu điểm: token không lộ ra trình duyệt, đỡ phải cấu hình CORS.
+ - Với các thao tác tải dữ liệu cho FullCalendar/Chart.js, cho JavaScript gọi vào một Action của
+   MVC (Action này mới gọi tiếp sang API), vẫn không gọi API trực tiếp từ trình duyệt.
+
+======================================================================
+PHẦN 3: DANH SÁCH CHỨC NĂNG CHI TIẾT (ĐỀ XUẤT BAN ĐẦU)
+======================================================================
+
+Lưu ý: Toàn bộ danh sách chức năng dưới đây hiện mới ở mức đề xuất ban đầu
+để định hình kiến trúc và luồng dữ liệu, có thể thêm, bớt hoặc điều chỉnh
+bất kỳ lúc nào theo góp ý của giảng viên, thực tế triển khai của nhóm và
+tiến độ từng giai đoạn.
+
+--- A. PHÂN HỆ QUẢN TRỊ (ADMIN) ---
+1. Quản lý Người dùng: xem danh sách, phân quyền (Admin, Giảng viên, Sinh viên), khóa/mở tài khoản.
+2. Quản lý Phòng: thêm, sửa, xóa phòng; cập nhật trạng thái (Hoạt động, Bảo trì); gán thiết bị
+   cho phòng (máy chiếu, TV, điều hòa...).
+3. Quản lý Danh mục thiết bị: CRUD các loại thiết bị.
+4. Duyệt lịch đặt phòng: xem danh sách yêu cầu đang chờ, bấm "Duyệt" hoặc "Từ chối" (kèm lý do).
+   Mỗi lần duyệt/từ chối ghi vào bảng lịch sử duyệt và tạo thông báo cho người đặt.
+5. Thống kê & báo cáo:
+   - Số lượng lịch đặt theo tuần/tháng.
+   - Tỷ lệ sử dụng phòng (phòng nào được đặt nhiều nhất).
+   - Biểu đồ trực quan bằng Chart.js.
+
+--- B. PHÂN HỆ NGƯỜI DÙNG (GIẢNG VIÊN / SINH VIÊN) ---
+1. Đăng ký, đăng nhập, đổi mật khẩu.
+2. Tìm kiếm & xem phòng: lọc theo sức chứa, loại phòng (Học/Họp), thiết bị (ví dụ chỉ hiện phòng
+   có máy chiếu); có phân trang.
+3. Xem lịch trống: hiển thị bằng FullCalendar hoặc bảng thời khóa biểu theo khung giờ.
+4. Đăng ký đặt phòng:
+   - Chọn phòng, ngày, giờ bắt đầu - kết thúc, nhập mục đích sử dụng.
+   - Gửi yêu cầu (trạng thái "Chờ duyệt").
+   - Hệ thống kiểm tra trùng lịch trước khi lưu (xem Phần 6).
+5. Quản lý lịch đặt cá nhân: xem lịch sử và trạng thái (Chờ duyệt, Đã duyệt, Từ chối, Đã hủy);
+   hủy lịch nếu chưa tới giờ.
+6. Nhận thông báo: hiển thị thông báo khi lịch được duyệt/bị từ chối (có đánh dấu đã đọc).
+
+--- C. CHỨC NĂNG TÍCH HỢP HỌC MÁY (1 ĐIỂM) ---
+Tên chức năng: "Dự đoán mức độ kín phòng" (bài toán phân loại bằng cây quyết định).
+
+Vì sao đổi hướng: bài tập số 6 của thầy dùng mô hình CÂY QUYẾT ĐỊNH (C4.5) gọi qua RESTful API.
+Để bám sát ý thầy, nhóm dùng thuật toán dựa trên cây quyết định thay vì dự báo chuỗi thời gian.
+
+- Bài toán: dự đoán mức độ kín của một phòng trong một khung giờ: "Cao" hoặc "Thấp".
+- Đầu vào (đặc trưng): thứ trong tuần, khung giờ (tiết/giờ bắt đầu), loại phòng, sức chứa,
+  có/không máy chiếu...
+- Nhãn đầu ra: Cao / Thấp (ví dụ: tỷ lệ phòng được đặt trong khung giờ đó từ 50% trở lên là "Cao").
+- Công cụ: ML.NET, trình huấn luyện FastTree (dựa trên cây quyết định, gói Microsoft.ML.FastTree).
+  Nếu thầy yêu cầu đúng thuật toán C4.5, có thể tự cài một cây quyết định đơn giản bằng C#
+  hoặc dùng thư viện có sẵn; khi đó chỉ thay phần huấn luyện, API và giao diện giữ nguyên.
+- Dữ liệu huấn luyện: lấy từ bảng tbLichDat (lịch sử đặt phòng). Do dữ liệu thật ít, cần viết một
+  đoạn code/script sinh dữ liệu mẫu (vài trăm đến vài nghìn bản ghi) để mô hình có cái học.
+  Khi báo cáo phải nói rõ đây là dữ liệu mẫu.
+- Ứng dụng: Admin xem bảng/biểu đồ dự báo của tuần tới (ví dụ "Thứ 2, phòng A, 8h-10h: kín cao")
+  để chuẩn bị cơ sở vật chất.
+- API:
+   + POST /api/ai/train      (Admin) huấn luyện lại mô hình từ dữ liệu hiện có, lưu file .zip
+   + GET  /api/ai/forecast   (Admin) trả về dự đoán các khung giờ của tuần tới
+- Nên báo cáo thêm độ chính xác (Accuracy) của mô hình trên tập kiểm tra để có số liệu thuyết phục.
+- Nên hỏi thầy xem hướng này (FastTree) hay phải đúng C4.5 trước khi làm sâu.
+
+======================================================================
+PHẦN 4: THIẾT KẾ CƠ SỞ DỮ LIỆU (SQL SERVER) - ĐỀ XUẤT
+======================================================================
+
+Đặt tên theo kiểu thầy dùng (tiền tố tb, chữ hoa), tên CSDL: dbQUANLYPHONG.
+
+1. tbNGUOIDUNG   : MaND (PK, IDENTITY), TenND, Email (UNIQUE), MatKhauHash, VaiTro (Admin/GV/SV),
+                   TrangThai (hoạt động/khóa), NgayTao.
+                   -> Mật khẩu lưu dạng BĂM (BCrypt), không lưu thô.
+2. tbPHONG       : MaPhong (PK), TenPhong, LoaiPhong (Hoc/Hop), SucChua, TrangThai (HoatDong/BaoTri).
+3. tbTHIETBI     : MaTB (PK), TenTB.
+4. tbPHONG_THIETBI: MaPhong (FK), MaTB (FK), SoLuong - khóa chính kép; quan hệ nhiều-nhiều.
+5. tbLICHDAT     : MaLich (PK), MaPhong (FK), MaND (FK), ThoiGianBatDau, ThoiGianKetThuc, MucDich,
+                   TrangThai (ChoDuyet/DaDuyet/TuChoi/Huy), LyDoTuChoi, NgayTao.
+6. tbLICHSUDUYET : MaLog (PK), MaLich (FK), MaAdmin (FK -> tbNGUOIDUNG), ThoiGianDuyet,
+                   HanhDong (Duyet/TuChoi).
+7. tbTHONGBAO    : MaTB (PK), MaND (FK), NoiDung, MaLich (FK, cho phép NULL), DaDoc (bit), NgayTao.
+   (Bảng mới, phục vụ chức năng "Nhận thông báo".)
+
+Gợi ý chỉ mục: tbLICHDAT nên có index trên (MaPhong, ThoiGianBatDau, ThoiGianKetThuc) để kiểm tra
+trùng lịch nhanh.
+
+Quy ước: kiểu thời gian dùng datetime2; ThoiGianBatDau phải nhỏ hơn ThoiGianKetThuc (CHECK constraint).
+
+======================================================================
+PHẦN 5: CÁC BƯỚC KHỞI TẠO PROJECT (.NET 6)
+======================================================================
+
+1. Tạo CSDL bằng script SQL Server (tbNGUOIDUNG, tbPHONG... theo Phần 4) và chèn dữ liệu mẫu.
+2. Tạo project "ASP.NET Core Web API" chọn Framework = .NET 6.0, bật Swagger (OpenAPI).
+3. Cài các gói NuGet bản 6.0.x ở Phần 2.
+4. Sinh Model và DbContext từ CSDL (Database First) trong Package Manager Console:
+
+   Scaffold-DbContext "Server=.;Database=dbQUANLYPHONG;Trusted_Connection=True;TrustServerCertificate=True;"
+   Microsoft.EntityFrameworkCore.SqlServer -OutputDir Models -Context AppDbContext
+
+   (Gõ trên một dòng. Nếu dùng SQL Server Express, đổi Server=.\SQLEXPRESS. Chạy lại với tham số
+   -Force khi CSDL thay đổi.)
+5. Đặt chuỗi kết nối trong appsettings.json, đăng ký trong Program.cs:
+   builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connStr));
+   builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+6. Tạo IRepository<T>, Repository<T> theo file demo của thầy; tạo Controller cho từng bảng.
+7. Cấu hình JWT (AddAuthentication().AddJwtBearer(...), app.UseAuthentication() đứng trước
+   app.UseAuthorization()). Khóa bí mật JWT để trong appsettings, KHÔNG đẩy lên GitHub công khai.
+8. Tạo project "ASP.NET Core Web App (Model-View-Controller)" .NET 6.0, đăng ký
+   builder.Services.AddHttpClient(...) và AddSession().
+9. Tạo Controller phía MVC gọi API, dựng giao diện Bootstrap, FullCalendar, Chart.js.
+10. Làm ML.NET sau cùng, khi đã có dữ liệu lịch đặt.
+
+======================================================================
+PHẦN 6: CHẤT LƯỢNG VÀ NHỮNG ĐIỂM DỄ BỊ HỎI KHI BẢO VỆ
+======================================================================
+
+1. Kiểm tra trùng lịch (logic quan trọng nhất):
+   Hai khoảng thời gian trùng nhau khi: batDauMoi < ketThucCu VÀ ketThucMoi > batDauCu.
+   LINQ gợi ý:
+     bool trung = await _db.TbLichDat.AnyAsync(l =>
+         l.MaPhong == maPhong &&
+         (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet") &&
+         batDau < l.ThoiGianKetThuc && ketThuc > l.ThoiGianBatDau);
+   Nếu trùng, trả về 409 Conflict kèm thông báo rõ ràng. Cũng cần chặn: đặt vào quá khứ,
+   giờ bắt đầu >= giờ kết thúc, phòng đang bảo trì.
+2. Dùng DTO: không trả thẳng entity ra ngoài (nhất là tbNGUOIDUNG vì có mật khẩu băm). Tạo các
+   lớp như LichDatCreateDto, LichDatResponseDto, LoginDto.
+3. Kiểm tra dữ liệu đầu vào bằng Data Annotations ([Required], [StringLength], [Range]...).
+   [ApiController] sẽ tự trả 400 khi dữ liệu sai.
+4. Xử lý ngoại lệ (bài 8):
+   - Trong Repository/Service: try-catch-finally ở thao tác cần dọn dẹp hoặc ghi log.
+   - Toàn cục: một middleware bắt Exception chưa xử lý, ghi log và trả JSON lỗi thống nhất.
+   - Không được để catch rỗng (nuốt lỗi); ít nhất phải ghi log hoặc ném lại.
+5. Mật khẩu: băm bằng BCrypt khi đăng ký, so sánh bằng BCrypt.Verify khi đăng nhập.
+6. Phân quyền: các API của Admin gắn [Authorize(Roles = "Admin")]; API của người dùng gắn
+   [Authorize]. Người dùng chỉ được xem/hủy lịch của chính mình (lấy MaND từ claim trong token,
+   không tin MaND gửi từ client).
+7. Bất đồng bộ: dùng async/await với EF Core (ToListAsync, FirstOrDefaultAsync, SaveChangesAsync)
+   như file demo của thầy.
+8. Phân trang cho danh sách dài (Skip/Take) và có lọc theo điều kiện.
+9. Git: mỗi người một nhánh, commit nhỏ và thường xuyên; thống nhất tên bảng/tên DTO từ đầu để
+   không đụng nhau.
+10. Dữ liệu mẫu và tài khoản demo: chuẩn bị sẵn 1 Admin, vài Giảng viên, Sinh viên, khoảng 10 phòng,
+    và lịch đặt mẫu để lúc demo có cái để xem.
+
+======================================================================
+PHẦN 7: GỢI Ý CHIA VIỆC VÀ THỨ TỰ LÀM
+======================================================================
+
+Giai đoạn 1 - Nền tảng: thiết kế CSDL (ERD), script SQL, dữ liệu mẫu, tạo 2 project, kết nối EF Core,
+                        Repository chung, Swagger chạy được.
+Giai đoạn 2 - Lõi nghiệp vụ: đăng nhập + JWT + phân quyền, CRUD phòng/thiết bị/người dùng,
+                        đặt phòng + kiểm tra trùng lịch, duyệt/từ chối, thông báo.
+Giai đoạn 3 - Giao diện: Layout Bootstrap, trang đăng nhập, danh sách phòng + lọc, FullCalendar,
+                        trang lịch cá nhân, trang Admin duyệt lịch.
+Giai đoạn 4 - Thống kê và AI: API thống kê + Chart.js, sinh dữ liệu mẫu, huấn luyện ML.NET,
+                        API forecast + biểu đồ dự báo.
+Giai đoạn 5 - Hoàn thiện: middleware lỗi, kiểm thử bằng Postman, sửa lỗi, viết báo cáo
+                        (tên đề tài, use case tổng quát và phân rã, ERD, mô tả phát triển), chuẩn bị demo.
+
+Nội dung báo cáo theo yêu cầu thầy: 1) Tên đề tài; 2) Chức năng (Use case tổng quát và phân rã);
+3) Thiết kế CSDL (ERD); 4) Phát triển (phần RESTful API & Frontend + học máy).

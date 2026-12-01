@@ -1,0 +1,101 @@
+﻿@{
+    ViewData["Title"] = "Quản lý phòng học";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Quản lý phòng học</h1>
+        <p>Quản lý thông tin, trang thiết bị và tình trạng các phòng học.</p>
+    </div>
+    <div class="sb-heading-actions">
+        <button class="btn-sb primary" onclick="showToast('Chức năng thêm phòng sẽ được cập nhật sau')">
+            <i class="bi bi-plus-lg"></i> Thêm phòng
+        </button>
+    </div>
+</div>
+
+<!-- Reuse Stats -->
+<div class="sb-stats">
+    <div class="sb-stat">
+        <div class="sb-stat-top"><span>Tổng số phòng</span><span class="sb-stat-icon s0"><i class="bi bi-door-open"></i></span></div>
+        <div class="sb-stat-value">48 <span class="sb-trend">↑ 4</span></div>
+        <p>So với tháng trước</p>
+    </div>
+    <div class="sb-stat">
+        <div class="sb-stat-top"><span>Phòng đang hoạt động</span><span class="sb-stat-icon s1"><i class="bi bi-check-circle"></i></span></div>
+        <div class="sb-stat-value">42 <span class="sb-trend">↑ 6</span></div>
+        <p>So với tháng trước</p>
+    </div>
+    <div class="sb-stat">
+        <div class="sb-stat-top"><span>Phòng đang bảo trì</span><span class="sb-stat-icon s2"><i class="bi bi-gear"></i></span></div>
+        <div class="sb-stat-value">06 <span class="sb-trend neutral">− 2</span></div>
+        <p>Đang được xử lý</p>
+    </div>
+    <div class="sb-stat">
+        <div class="sb-stat-top"><span>Yêu cầu chờ duyệt</span><span class="sb-stat-icon s3"><i class="bi bi-clock"></i></span></div>
+        <div class="sb-stat-value">12 <span class="sb-trend">↑ 4</span></div>
+        <p>Cần được xét duyệt</p>
+    </div>
+</div>
+
+<section class="sb-panel">
+    <!-- Filters -->
+    <div style="display:flex; align-items:center; gap:12px; padding:20px;">
+        <div style="position:relative; display:flex; align-items:center; flex:1; max-width:350px; color:#94a0b2;">
+            <i class="bi bi-search" style="position:absolute; left:12px;"></i>
+            <input placeholder="Tìm kiếm theo mã, tên..." style="padding-left:38px; width:100%;" />
+        </div>
+        <select style="width:auto; font-size:11px;"><option>Tất cả tòa nhà</option></select>
+        <select style="width:auto; font-size:11px;"><option>Tất cả trạng thái</option></select>
+        <button class="btn-sb"><i class="bi bi-filter"></i> Bộ lọc</button>
+    </div>
+
+    <!-- Table -->
+    <div class="sb-table-scroll">
+        <table class="sb-table">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Mã phòng</th>
+                    <th>Tên phòng</th>
+                    <th>Tòa nhà</th>
+                    <th>Tầng</th>
+                    <th>Sức chứa</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var rooms = new[] {
+                new { Code = "A101", Name = "Phòng học tiêu chuẩn", Type = "Phòng học", Building = "Tòa A", Floor = 1, Cap = 50, Status = "Đang hoạt động" },
+                new { Code = "A201", Name = "Phòng máy tính", Type = "Phòng máy tính", Building = "Tòa A", Floor = 2, Cap = 45, Status = "Đang hoạt động" },
+                new { Code = "B101", Name = "Phòng hội thảo", Type = "Phòng hội thảo", Building = "Tòa B", Floor = 1, Cap = 80, Status = "Đang hoạt động" },
+                new { Code = "C301", Name = "Phòng học đa năng", Type = "Phòng đa năng", Building = "Tòa C", Floor = 3, Cap = 60, Status = "Đang bảo trì" }
+                        };
+                }
+                @for (int i = 0; i < rooms.Length; i++)
+                {
+                    var r = rooms[i];
+                    var badge = r.Status == "Đang hoạt động" ? "green" : "amber";
+                    <tr>
+                        <td>@(i + 1)</td>
+                        <td><span style="background:#f2f5fa; border:1px solid #e9edf3; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.Code</span></td>
+                        <td><strong>@r.Name</strong><small>@r.Type</small></td>
+                        <td>@r.Building</td>
+                        <td>@r.Floor</td>
+                        <td>@r.Cap chỗ</td>
+                        <td><span class="sb-badge @badge">@r.Status</span></td>
+                        <td>
+                            <div style="display:flex; gap:12px;">
+                                <a href="/Rooms/Detail" class="sb-text-link">Xem</a>
+                                <button class="sb-text-link" onclick="showToast('Chức năng sửa')">Sửa</button>
+                                <button style="color:#d76565; font-size:10px;" onclick="showToast('Chức năng xóa')">Xóa</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

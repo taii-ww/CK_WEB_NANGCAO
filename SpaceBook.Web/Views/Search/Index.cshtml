@@ -1,0 +1,91 @@
+﻿@{
+    ViewData["Title"] = "Tìm kiếm phòng";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Tìm kiếm phòng học</h1>
+        <p>Tìm không gian phù hợp cho học tập, giảng dạy và những ý tưởng mới.</p>
+    </div>
+</div>
+
+<!-- Panel Lọc -->
+<section class="sb-panel" style="padding: 22px; margin-bottom: 27px;">
+    <div class="sb-form-grid" style="grid-template-columns: 1.3fr 1fr 1fr 0.8fr 1.2fr auto; align-items: end; gap: 12px;">
+        <label class="sb-field" style="margin-bottom:0;">
+            <span>Ngày sử dụng</span>
+            <input type="date" value="2024-10-25" />
+        </label>
+        <label class="sb-field" style="margin-bottom:0;">
+            <span>Giờ bắt đầu</span>
+            <input type="time" value="08:00" />
+        </label>
+        <label class="sb-field" style="margin-bottom:0;">
+            <span>Giờ kết thúc</span>
+            <input type="time" value="10:00" />
+        </label>
+        <label class="sb-field" style="margin-bottom:0;">
+            <span>Số người</span>
+            <input type="number" value="20" min="1" />
+        </label>
+        <label class="sb-field" style="margin-bottom:0;">
+            <span>Tòa nhà</span>
+            <select>
+                <option>Tất cả tòa nhà</option>
+                <option>Tòa A</option>
+                <option>Tòa B</option>
+                <option>Tòa C</option>
+            </select>
+        </label>
+        <button type="button" class="btn-sb primary" onclick="showToast('Đã cập nhật danh sách phòng phù hợp')">
+            <i class="bi bi-search"></i> Tìm phòng
+        </button>
+    </div>
+    
+    <div style="display:flex; align-items:center; gap:24px; flex-wrap:wrap; margin-top:23px; padding-top:20px; border-top:1px solid #edf0f5;">
+        <label style="display:flex; gap:7px; align-items:center; font-size:11px; color:#7f8ba1;"><input type="checkbox" checked /> Máy chiếu</label>
+        <label style="display:flex; gap:7px; align-items:center; font-size:11px; color:#7f8ba1;"><input type="checkbox" /> Máy tính</label>
+        <label style="display:flex; gap:7px; align-items:center; font-size:11px; color:#7f8ba1;"><input type="checkbox" /> Điều hòa</label>
+        <label style="display:flex; gap:7px; align-items:center; font-size:11px; color:#7f8ba1;"><input type="checkbox" /> Bảng tương tác</label>
+        <select style="margin-left:auto; font-size:10px; width:auto;">
+            <option>Tất cả loại phòng</option>
+            <option>Phòng học</option>
+            <option>Phòng máy tính</option>
+        </select>
+    </div>
+</section>
+
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+    <h2 style="margin:0;">Tìm thấy 4 phòng phù hợp</h2>
+    <select style="font-size:10px; width:auto;">
+        <option>Mức độ phù hợp</option>
+        <option>Sức chứa tăng dần</option>
+    </select>
+</div>
+
+<!-- Danh sách phòng -->
+<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:22px;">
+    @for(int i = 1; i <= 3; i++) {
+        <article class="sb-panel">
+            <div style="height:170px; position:relative; overflow:hidden; background:#e2e8f0;">
+                <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=600&auto=format&fit=crop" style="width:100%; height:100%; object-fit:cover;" />
+                <span style="position:absolute; left:14px; top:14px; background:#ffffffed; border-radius:5px; padding:5px 8px; font-size:11px; font-weight:650;">A10@(i)</span>
+                <span class="sb-badge green" style="position:absolute; right:13px; top:15px; background:#fff;">Đang hoạt động</span>
+            </div>
+            <div style="padding:19px;">
+                <h2 style="font-size:14px; margin:0 0 10px 0;">Phòng học tiêu chuẩn</h2>
+                <p style="display:flex; align-items:center; gap:6px; font-size:10px; color:#91a0b3; margin:0;">
+                    <i class="bi bi-building"></i> Tòa A · Tầng 1 <span>•</span> <i class="bi bi-people"></i> 50 chỗ
+                </p>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; margin:18px 0;">
+                    <span style="border:1px solid #e9edf3; padding:5px 7px; border-radius:4px; font-size:8px; color:#8490a3;">Máy chiếu</span>
+                    <span style="border:1px solid #e9edf3; padding:5px 7px; border-radius:4px; font-size:8px; color:#8490a3;">Điều hòa</span>
+                </div>
+                <div style="display:flex; gap:8px; border-top:1px solid #edf0f5; padding-top:16px;">
+                    <a href="/Rooms/Detail" class="btn-sb" style="flex:1; font-size:10px;">Xem chi tiết</a>
+                    <a href="/Booking/Index" class="btn-sb primary" style="flex:1; font-size:10px;">Đặt phòng <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </article>
+    }
+</div>

@@ -1,0 +1,49 @@
+﻿@{
+    ViewData["Title"] = "Chi tiết phòng";
+}
+
+<a href="/Search/Index" style="display:inline-block; color:#7e8da5; font-size:11px; margin-bottom:20px; text-decoration:none;">← Quay lại danh sách phòng</a>
+
+<div class="sb-page-heading">
+    <div>
+        <h1>A101 – Phòng học tiêu chuẩn</h1>
+        <p>Tòa A · Tầng 1</p>
+    </div>
+    <div class="sb-heading-actions">
+        <a href="/Booking/Index" class="btn-sb primary">Đặt phòng ngay <i class="bi bi-arrow-right"></i></a>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1.8fr 1fr; gap:23px; align-items:start;">
+    <section class="sb-panel">
+        <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=1200&auto=format&fit=crop" style="width:100%; height:290px; object-fit:cover;" />
+        <div style="padding:25px;">
+            <h2 style="margin-top:0;">Không gian cho những buổi học hiệu quả</h2>
+            <p style="font-size:12px; line-height:1.8; color:#8490a4;">Phòng học hiện đại, ánh sáng tự nhiên, phù hợp cho các buổi học nhóm, giảng dạy và trao đổi học thuật. Trang thiết bị được kiểm tra định kỳ.</p>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:26px 0;">
+                <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Tòa nhà</small><strong style="font-size:12px;">Tòa A</strong></div>
+                <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Tầng</small><strong style="font-size:12px;">1</strong></div>
+                <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Sức chứa</small><strong style="font-size:12px;">50 người</strong></div>
+                <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Diện tích</small><strong style="font-size:12px;">80 m²</strong></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="sb-panel" style="padding:25px;">
+        <h2 style="margin-top:0;">Lịch sử dụng trong ngày</h2>
+        <input type="date" style="width:100%; margin-bottom:15px;" value="2024-10-24" />
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid #edf0f5; border-radius:7px; padding:12px 14px; margin-bottom:10px; font-size:11px; color:#5f6f88;">
+            <span>07:00 – 09:00</span><span class="sb-badge gray">Còn trống</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid #edf0f5; border-radius:7px; padding:12px 14px; margin-bottom:10px; font-size:11px; color:#5f6f88;">
+            <span>09:00 – 11:00</span><span class="sb-badge green">Đã duyệt</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid #edf0f5; border-radius:7px; padding:12px 14px; margin-bottom:10px; font-size:11px; color:#5f6f88;">
+            <span>13:00 – 15:00</span><span class="sb-badge gray">Còn trống</span>
+        </div>
+
+        <div class="sb-info-note">Bạn cần gửi yêu cầu và chờ quản lý phê duyệt trước khi sử dụng phòng.</div>
+    </section>
+</div>

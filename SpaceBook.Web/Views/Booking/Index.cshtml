@@ -1,0 +1,47 @@
+﻿@{
+    ViewData["Title"] = "Tạo yêu cầu đặt phòng";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Tạo yêu cầu đặt phòng</h1>
+        <p>Điền đầy đủ thông tin để gửi yêu cầu đến bộ phận quản lý.</p>
+    </div>
+</div>
+
+<form class="sb-panel" style="display:grid; grid-template-columns: 1.8fr 1fr; gap:23px; align-items:start; border:0; background:transparent; box-shadow:none;">
+    <div class="sb-panel" style="padding:25px;">
+        <h2 style="margin-top:0;">Thông tin đặt phòng</h2>
+        <div class="sb-form-grid">
+            <label class="sb-field"><span>Ngày sử dụng *</span><input type="date" required value="2024-10-25" /></label>
+            <label class="sb-field"><span>Số người tham gia *</span><input type="number" required value="20" min="1" max="50" /></label>
+            <label class="sb-field"><span>Giờ bắt đầu *</span><input type="time" required value="08:00" /></label>
+            <label class="sb-field"><span>Giờ kết thúc *</span><input type="time" required value="10:00" /></label>
+        </div>
+        <label class="sb-field" style="margin-top:18px;">
+            <span>Mục đích sử dụng *</span>
+            <textarea required placeholder="Ví dụ: Học nhóm môn Lập trình Web nâng cao" style="min-height:80px;"></textarea>
+        </label>
+        <label class="sb-field">
+            <span>Ghi chú</span>
+            <textarea placeholder="Thông tin bổ sung hoặc yêu cầu hỗ trợ..." style="min-height:60px;"></textarea>
+        </label>
+
+        <div class="sb-form-actions">
+            <a href="/Search/Index" class="btn-sb">Quay lại</a>
+            <button type="button" class="btn-sb primary" onclick="showToast('Đã gửi yêu cầu đặt phòng thành công!'); setTimeout(()=>location.href='/Requests/Index', 1500)">Xác nhận đặt phòng</button>
+        </div>
+    </div>
+
+    <div class="sb-panel" style="padding:25px;">
+        <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=600&auto=format&fit=crop" style="width:100%; height:150px; object-fit:cover; border-radius:8px; margin-bottom:18px;" />
+        <h2 style="margin-top:0; font-size:16px;">Tóm tắt yêu cầu</h2>
+        <h3 style="margin:10px 0 6px 0;">A101 – Phòng học tiêu chuẩn</h3>
+        <p style="font-size:10px; color:#8a96a9;">Tòa A · 50 chỗ</p>
+        <hr />
+        <p style="font-size:10px; color:#8a96a9; margin:7px 0;">Ngày sử dụng <strong style="color:#344054; float:right;">25/10/2024</strong></p>
+        <p style="font-size:10px; color:#8a96a9; margin:7px 0;">Thời gian <strong style="color:#344054; float:right;">08:00 – 10:00</strong></p>
+        <p style="font-size:10px; color:#8a96a9; margin:7px 0;">Người tham gia <strong style="color:#344054; float:right;">20 người</strong></p>
+        <div class="sb-info-note" style="font-size:9px;">Yêu cầu của bạn sẽ được xét duyệt trong giờ hành chính.</div>
+    </div>
+</form>
