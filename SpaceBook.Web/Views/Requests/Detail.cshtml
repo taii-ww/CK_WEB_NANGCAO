@@ -1,0 +1,113 @@
+﻿@{
+    ViewData["Title"] = "Chi tiết yêu cầu";
+}
+
+<a href="/Requests/Index" style="display:inline-block; color:#7e8da5; font-size:11px; margin-bottom:20px; text-decoration:none;">← Quay lại danh sách yêu cầu</a>
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Yêu cầu #BK-2024-0128</h1>
+        <p>Được gửi ngày 23/10/2024 lúc 15:30</p>
+    </div>
+    <div class="sb-heading-actions">
+        <span class="sb-badge amber">Chờ duyệt</span>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1.8fr 1fr; gap:23px; align-items:start;">
+    <section class="sb-panel" style="padding:25px;">
+        <h2 style="margin-top:0;">Thông tin yêu cầu</h2>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:26px 0;">
+            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Người đặt</small><strong style="font-size:12px;">Nguyễn Văn An</strong></div>
+            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Vai trò</small><strong style="font-size:12px;">Sinh viên</strong></div>
+            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Phòng</small><strong style="font-size:12px;">A101 – Phòng học tiêu chuẩn</strong></div>
+            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Tòa nhà</small><strong style="font-size:12px;">Tòa A</strong></div>
+            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Ngày sử dụng</small><strong style="font-size:12px;">24/10/2024</strong></div>
+            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Thời gian</small><strong style="font-size:12px;">08:00 – 10:00</strong></div>
+            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Số người</small><strong style="font-size:12px;">30 người</strong></div>
+            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Mục đích</small><strong style="font-size:12px;">Học nhóm môn Lập trình Web</strong></div>
+        </div>
+
+        <hr />
+
+        <h2>Lịch phòng trong ngày</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid #edf0f5; border-radius:7px; padding:12px 14px; margin-bottom:10px; font-size:11px; color:#5f6f88;">
+            <span>07:00 – 08:00</span><span class="sb-badge gray">Còn trống</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid #edf0f5; border-radius:7px; padding:12px 14px; margin-bottom:10px; font-size:11px; color:#5f6f88;">
+            <span>08:00 – 10:00</span><span class="sb-badge amber">Chờ duyệt</span>
+        </div>
+
+        <div class="sb-info-note">
+            <i class="bi bi-check-circle"></i> Không có lịch đã duyệt trùng với thời gian yêu cầu này.
+        </div>
+
+        <!-- Nút thao tác -->
+        <div class="sb-form-actions">
+            <button type="button" class="btn-sb danger" onclick="openRejectModal()">Từ chối</button>
+            <button type="button" class="btn-sb primary" onclick="openApproveModal()"><i class="bi bi-check-lg"></i> Phê duyệt</button>
+        </div>
+    </section>
+
+    <!-- Timeline -->
+    <section class="sb-panel" style="padding:25px;">
+        <h2 style="margin-top:0;">Lịch sử thay đổi trạng thái</h2>
+        <div style="position:relative; border-left:2px solid #edf0f5; margin-left:10px; padding-left:20px; margin-top:20px;">
+            <div style="position:relative; margin-bottom:20px;">
+                <i class="bi bi-circle-fill" style="position:absolute; left:-26px; top:2px; font-size:8px; color:#5183ed;"></i>
+                <strong style="font-size:11px; display:block;">Đã gửi yêu cầu</strong>
+                <p style="font-size:10px; color:#8a96a9; margin:4px 0;">Nguyễn Văn An</p>
+                <small style="font-size:9px; color:#abb3c1;">23/10/2024 · 15:30</small>
+            </div>
+            <div style="position:relative;">
+                <i class="bi bi-circle-fill" style="position:absolute; left:-26px; top:2px; font-size:8px; color:#cbd5e1;"></i>
+                <strong style="font-size:11px; display:block; color:#8a96a9;">Đang chờ xét duyệt</strong>
+                <p style="font-size:10px; color:#8a96a9; margin:4px 0;">Bộ phận quản lý sẽ sớm xử lý.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Modal Duyệt -->
+<div class="sb-modal-overlay" id="approveModal" hidden onclick="if(event.target.id==='approveModal')closeModals()">
+    <div class="sb-modal" onclick="event.stopPropagation()">
+        <button class="sb-modal-close sb-icon-btn" onclick="closeModals()"><i class="bi bi-x-lg"></i></button>
+        <div class="sb-modal-symbol blue"><i class="bi bi-check-lg"></i></div>
+        <h2>Phê duyệt yêu cầu?</h2>
+        <p>Sau khi xác nhận, lịch phòng sẽ được giữ chỗ và thông báo sẽ được gửi đến người đặt.</p>
+        <div class="sb-form-actions">
+            <button type="button" class="btn-sb" onclick="closeModals()">Quay lại</button>
+            <button type="button" class="btn-sb primary" onclick="closeModals(); showToast('Đã phê duyệt yêu cầu đặt phòng');">Xác nhận phê duyệt</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Từ chối -->
+<div class="sb-modal-overlay" id="rejectModal" hidden onclick="if(event.target.id==='rejectModal')closeModals()">
+    <div class="sb-modal" onclick="event.stopPropagation()">
+        <button class="sb-modal-close sb-icon-btn" onclick="closeModals()"><i class="bi bi-x-lg"></i></button>
+        <div class="sb-modal-symbol red"><i class="bi bi-question-lg"></i></div>
+        <h2>Từ chối yêu cầu?</h2>
+        <p>Vui lòng kiểm tra thông tin trước khi xác nhận thao tác này.</p>
+        <label class="sb-field">
+            <span>Lý do từ chối *</span>
+            <textarea placeholder="Nhập lý do để người đặt có thể điều chỉnh..." required style="min-height:80px;"></textarea>
+        </label>
+        <div class="sb-form-actions">
+            <button type="button" class="btn-sb" onclick="closeModals()">Quay lại</button>
+            <button type="button" class="btn-sb danger" onclick="closeModals(); showToast('Đã từ chối yêu cầu và gửi thông báo');">Xác nhận từ chối</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openApproveModal() { document.getElementById('approveModal').hidden = false; }
+        function openRejectModal() { document.getElementById('rejectModal').hidden = false; }
+        function closeModals() {
+            document.getElementById('approveModal').hidden = true;
+            document.getElementById('rejectModal').hidden = true;
+        }
+    </script>
+}

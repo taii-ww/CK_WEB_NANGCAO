@@ -1006,4 +1006,26 @@ hr {
     .sb-stats, .sb-form-grid {
         grid-template-columns: 1fr;
     }
+
+    /* Modal icons */
+    .sb-modal-symbol {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 18px;
+        font-size: 26px;
+    }
+
+        .sb-modal-symbol.blue {
+            background: #edf3ff;
+            color: #4779dc;
+        }
+
+        .sb-modal-symbol.red {
+            background: #fff2f2;
+            color: #d66b6b;
+        }
 }
