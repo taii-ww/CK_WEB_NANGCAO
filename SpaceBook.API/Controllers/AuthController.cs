@@ -94,6 +94,23 @@ public class AuthController : ControllerBase
         return Ok(new { message = "Đổi mật khẩu thành công." });
     }
 
+    [Authorize]
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
+    {
+        var maNdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(maNdClaim) || !int.TryParse(maNdClaim, out int maNd)) return Unauthorized();
+
+        var user = await _context.TbNguoidungs.FindAsync(maNd);
+        if (user == null) return NotFound();
+
+        user.TenNd = dto.TenND;
+        user.DienThoai = dto.DienThoai;
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Cập nhật thành công", tenND = user.TenNd });
+    }
+
     private string GenerateJwtToken(TbNguoidung user)
     {
         var jwtSettings = _configuration.GetSection("Jwt");

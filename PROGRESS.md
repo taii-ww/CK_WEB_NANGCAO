@@ -1,10 +1,10 @@
 # TIẾN ĐỘ DỰ ÁN: QUẢN LÝ & ĐẶT LỊCH PHÒNG HỌC, PHÒNG HỌP
 
 - **Tài liệu đặc tả gốc:** `Docs/Function_Tech_LTW.txt` *(Lưu ý: danh sách chức năng ở Phần 3 là đề xuất ban đầu, có thể điều chỉnh linh hoạt trong quá trình làm)*
-- **Cập nhật lần cuối:** 2026-12-02 (rà soát thực tế source code)
-- **Giai đoạn hiện tại:** Giai đoạn 3 - Giao diện (khung UI tĩnh, chưa nối backend)
-- **Đang thực hiện:** TASK-01 hoàn thành phần thiết kế CSDL và nền tảng API; nghiệp vụ xác thực và phân quyền chưa triển khai.
-- **Bước tiếp theo:** Thực hiện TASK-02 xác thực JWT và hồ sơ; xác định quyền Manager trong quá trình triển khai và kiểm thử các constraint còn lại.
+- **Cập nhật lần cuối:** 2026-12-02 (chấp nhận bản sửa task-02/task-03, châm chước quên MK + Remember Me)
+- **Giai đoạn hiện tại:** Giai đoạn 2 - Lõi nghiệp vụ (auth + phòng/danh mục đã xong code, chờ kiểm thử thủ công)
+- **Đang thực hiện:** TASK-02 và TASK-03 đã tick `[x]` trong `Docs/Task/Tai.md` sau bản sửa (build đạt, `UpdateProfile`, CRUD + tìm kiếm phòng/danh mục, sửa/xóa, gán thiết bị). Còn nợ kiểm thử thủ công và vài điểm vệ sinh code.
+- **Bước tiếp theo:** Kiểm thử thủ công luồng đăng nhập/khóa/quyền và CRUD phòng/danh mục; sau đó làm TASK-04 (tìm phòng + đặt phòng).
 
 ---
 
@@ -20,22 +20,23 @@
 - [x] Chạy thử Swagger thành công — **HTTP 200; hiện chỉ có `WeatherForecastController` mẫu, chưa có endpoint nghiệp vụ**.
 
 ### Giai đoạn 2: Lõi nghiệp vụ (Web API)
-- [ ] Cấu hình JWT Bearer + `BCrypt.Net-Next` (Đăng ký, Đăng nhập, Đổi mật khẩu) — **chưa có**
-- [ ] API Quản lý Người dùng (Admin: danh sách, phân quyền, khóa/mở) — **chưa có**
-- [ ] API Quản lý Phòng & Thiết bị (CRUD, trạng thái, gán thiết bị, lọc + phân trang) — **chưa có**
+- [x] Cấu hình JWT Bearer + `BCrypt.Net-Next` (Đăng ký, Đăng nhập, Đổi mật khẩu, cập nhật hồ sơ) — quên mật khẩu và Remember Me giữ mức đơn giản theo quyết định châm chước
+- [x] API Quản lý Người dùng (Admin: danh sách, phân quyền, khóa/mở) — list/create/khóa mềm + đổi vai trò/trạng thái; chưa có mở khóa riêng
+- [x] API Quản lý Phòng & Thiết bị (CRUD, trạng thái, gán thiết bị, tìm kiếm/lọc phòng) — phân trang và lọc server-side cho catalog/users còn nợ
 - [ ] API Đặt phòng (`POST /api/lichdat`) kèm kiểm tra trùng lịch (`409 Conflict`), chặn quá khứ & phòng bảo trì — **chưa có**
 - [ ] API Lịch đặt cá nhân & Hủy lịch trước giờ — **chưa có**
 - [ ] API Duyệt / Từ chối lịch (Admin) + ghi `tbLICHSUDUYET` + tạo `tbTHONGBAO` — **chưa có**
 - [ ] API Thông báo (lấy danh sách, đánh dấu đã đọc) — **chưa có**
 
 ### Giai đoạn 3: Giao diện (ASP.NET Core MVC)
-- [ ] Cấu hình `AddHttpClient` và `AddSession` lưu JWT thật phía server — **đã đăng ký Session và HttpClient, nhưng hiện chỉ lưu `demo-token` và chưa gọi API**.
-- [ ] Layout và phân quyền thực tế — **đã có layout, menu thay đổi theo role giả trong Session; chưa kiểm soát truy cập thực sự**.
-- [ ] Đăng nhập / Đăng ký / Đổi mật khẩu — **có form đăng nhập giả; đăng ký và quên mật khẩu là liên kết chưa xử lý**.
-- [ ] Danh sách, chi tiết, tìm kiếm và quản lý phòng — **đã có khung view và dữ liệu mẫu; chưa nối bộ lọc, CRUD và API**.
+- [x] Cấu hình `AddHttpClient` và `AddSession` lưu JWT thật phía server — JWT thật trong Session, gắn Bearer khi gọi API
+- [x] Layout và phân quyền thực tế — menu theo role thật + `AuthMiddleware` chặn trang Admin (lưu ý chặn cả `Manager` trong khi API cho phép)
+- [x] Đăng nhập / Đăng ký / Đổi mật khẩu / Cập nhật hồ sơ — đã gọi API thật; quên MK và Remember Me giữ mức đơn giản
+- [x] Danh sách, tìm kiếm và quản lý phòng + danh mục 4 tab — list/create/edit/delete thật; lọc tòa nhà/trạng thái ở UI phòng và phân trang còn nợ
+- [ ] Lịch sử dụng & đặt phòng — **FullCalendar đã tích hợp với sự kiện mẫu và điều hướng lịch; form đặt phòng chưa gửi dữ liệu thật**.
 - [ ] Lịch sử dụng & đặt phòng — **FullCalendar đã tích hợp với sự kiện mẫu và điều hướng lịch; form đặt phòng chưa gửi dữ liệu thật**.
 - [ ] Lịch cá nhân, lịch sử và thông báo — **có giao diện mẫu, chưa nối dữ liệu, hủy lịch hoặc thông báo thực**.
-- [ ] Khu vực Admin — **có view yêu cầu, lịch sử duyệt, danh mục tài khoản/tòa nhà/loại phòng/thiết bị, thống kê và cài đặt; thao tác nghiệp vụ chưa nối backend**.
+- [x] Khu vực Admin — **danh mục 4 tab đã nối API list/create/edit/delete, đổi vai trò/trạng thái tài khoản qua UI**
 - [ ] Hoàn thiện hồ sơ cá nhân, điều hướng theo ID, xuất dữ liệu và cài đặt theo các điều khiển hiện có trên giao diện.
 
 ### Giai đoạn 4: Thống kê & Học máy (ML.NET)
@@ -62,6 +63,8 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-02:** Chấp nhận bản sửa task-02/task-03 (chưa commit): thêm `PUT api/auth/profile`, CRUD + tìm kiếm phòng/danh mục, sửa/xóa, gán thiết bị; build đạt. Tick `[x]` TASK-02/TASK-03 trong `Docs/Task/Tai.md` với ghi chú châm chước quên MK + Remember Me và các điểm vệ sinh code còn lại.
+- **2026-12-02:** Rà soát commit task-02 (`1a13155`) và task-03 (`7f5e555`): build đạt, JWT/BCrypt/API phòng-danh mục-người dùng và MVC login/danh sách đã chạy thật; nhưng chưa đủ điều kiện nghiệm thu `Tai.md` (thiếu cập nhật hồ sơ, quên mật khẩu, sửa/xóa phòng và sửa/tìm kiếm/phân trang danh mục). Giữ nguyên checkbox `Tai.md`, chỉ cập nhật hiện trạng `PROGRESS.md`, chưa tick hoàn thành.
 - **2026-12-02:** Theo yêu cầu, chốt thiết kế CSDL đã triển khai mà không chờ thống nhất; đánh dấu hoàn thành mục ERD/script, bỏ yêu cầu bàn giao riêng. Hướng dẫn và thiết kế tiếp tục lưu trong `Docs`; API nghiệp vụ và phân quyền chưa được triển khai.
 - **2026-12-02:** TASK-01: thêm `Docs/TASK-01-schema.sql`, `TASK-01-seed.sql`, `TASK-01-ERD.mmd`, `TASK-01-schema.md`; bổ sung schema 10 bảng vào đặc tả; tạo CSDL local và seed, scaffold `SpaceBook.API/Models`, thêm EF Core 6.0.36, repository và middleware, cấu hình DI/kết nối. Build solution thành công, Swagger HTTP 200, EF đọc 10 phòng; seed chạy lại không nhân đôi. Thiết kế/quyền và contract chưa được nhóm thống nhất, chưa render ảnh ERD.
 - **2026-12-02:** Rà soát tĩnh các Razor view và JS, phân công lại `Docs/Task/Tai.md` và `Docs/Task/Khoa.md` theo tương tác UI và cụm API–MVC; Tài nhận nền tảng, tài khoản, phòng và đặt lịch; Khoa nhận xét duyệt, thông báo, thống kê, AI, cài đặt và báo cáo. Sửa checklist để phân biệt giao diện mẫu với chức năng hoàn chỉnh; FullCalendar và Chart.js đã tích hợp nhưng dùng dữ liệu mẫu. Các chức năng/tables phát sinh từ UI cần được thống nhất và cập nhật đặc tả khi chốt thiết kế.

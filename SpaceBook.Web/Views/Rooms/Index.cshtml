@@ -9,11 +9,19 @@
         <p>Quản lý thông tin và tình trạng các phòng học.</p>
     </div>
     <div class="sb-heading-actions">
-        <button class="btn-sb primary" onclick="document.getElementById('roomModal').hidden = false;"><i class="bi bi-plus-lg"></i> Thêm phòng</button>
+        <button class="btn-sb primary" onclick="openCreateModal()"><i class="bi bi-plus-lg"></i> Thêm phòng</button>
     </div>
 </div>
 
 <section class="sb-panel">
+    <!-- Thanh Tìm kiếm -->
+    <div style="padding: 20px; display: flex; gap: 10px;">
+        <form method="get" action="/Rooms/Index" class="d-flex gap-2" style="flex: 1; max-width: 500px;">
+            <input name="search" placeholder="Tìm theo mã, tên phòng..." style="flex: 1;" value="@ViewBag.Search" />
+            <button type="submit" class="btn-sb primary"><i class="bi bi-search"></i> Tìm</button>
+        </form>
+    </div>
+
     <div class="sb-table-scroll">
         <table class="sb-table">
             <thead>
@@ -28,49 +36,93 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var r in Model)
+                @if (Model != null)
                 {
-                    <tr>
-                        <td><span style="background:#f2f5fa; border:1px solid #e9edf3; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.KyHieu</span></td>
-                        <td><strong>@r.TenPhong</strong></td>
-                        <td>@r.TenToa</td>
-                        <td>@r.TenLoai</td>
-                        <td>@r.SucChua chỗ</td>
-                        <td><span class="sb-badge @(r.TrangThai == "HoatDong" ? "green" : "amber")">@r.TrangThai</span></td>
-                        <td><a href="/Rooms/Detail?id=@r.MaPhong" class="sb-text-link">Xem chi tiết</a></td>
-                    </tr>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td><span style="background:#f2f5fa; border:1px solid #e9edf3; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.KyHieu</span></td>
+                            <td><strong>@r.TenPhong</strong></td>
+                            <td>@r.TenToa</td>
+                            <td>@r.TenLoai</td>
+                            <td>@r.SucChua chỗ</td>
+                            <td><span class="sb-badge @(r.TrangThai == "HoatDong" ? "green" : "amber")">@r.TrangThai</span></td>
+                            <td>
+                                <div style="display:flex; gap:12px;">
+                                    <button class="sb-text-link" onclick="openEditModal(@r.MaPhong, '@r.KyHieu', '@r.TenPhong', @r.MaToa, @r.MaLoai, '@r.Tang', @r.SucChua, '@r.TrangThai')">Sửa</button>
+                                    <form method="post" asp-action="Delete" style="display:inline;">
+                                        <input type="hidden" name="id" value="@r.MaPhong" />
+                                        <button type="submit" style="color:#d76565; font-size:10px;" onclick="return confirm('Bạn có chắc muốn xóa phòng @r.KyHieu?')">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
     </div>
 </section>
 
-<!-- Modal Thêm Phòng (Rút gọn) -->
+<!-- Modal Dùng chung cho Thêm/Sửa -->
 <div class="sb-modal-overlay" id="roomModal" hidden onclick="if(event.target.id==='roomModal')this.hidden=true">
     <div class="sb-modal" onclick="event.stopPropagation()">
         <button class="sb-modal-close sb-icon-btn" onclick="document.getElementById('roomModal').hidden = true"><i class="bi bi-x-lg"></i></button>
-        <h2>Thêm phòng học</h2>
-        <form method="post" asp-action="Create">
+        <h2 id="modalTitle">Thêm phòng học</h2>
+        <form method="post" id="roomForm">
+            <input type="hidden" name="id" id="roomId" />
             <div class="sb-form-grid">
-                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" required placeholder="VD: D101" /></label>
-                <label class="sb-field"><span>Tên phòng *</span><input name="TenPhong" required /></label>
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="kyHieu" required /></label>
+                <label class="sb-field"><span>Tên phòng *</span><input name="TenPhong" id="tenPhong" required /></label>
             </div>
             <div class="sb-form-grid" style="margin-top:15px;">
-                <label class="sb-field"><span>Mã Tòa nhà *</span><input name="MaToa" type="number" required placeholder="VD: 1" /></label>
-                <label class="sb-field"><span>Mã Loại phòng *</span><input name="MaLoai" type="number" required placeholder="VD: 1" /></label>
+                <label class="sb-field"><span>Mã Tòa nhà *</span><input name="MaToa" id="maToa" type="number" required /></label>
+                <label class="sb-field"><span>Mã Loại phòng *</span><input name="MaLoai" id="maLoai" type="number" required /></label>
             </div>
             <div class="sb-form-grid" style="margin-top:15px;">
-                <label class="sb-field"><span>Tầng</span><input name="Tang" type="number" /></label>
-                <label class="sb-field"><span>Sức chứa *</span><input name="SucChua" type="number" required value="40" /></label>
+                <label class="sb-field"><span>Tầng</span><input name="Tang" id="tang" type="number" /></label>
+                <label class="sb-field"><span>Sức chứa *</span><input name="SucChua" id="sucChua" type="number" required /></label>
             </div>
             <label class="sb-field" style="margin-top:15px;">
                 <span>Trạng thái</span>
-                <select name="TrangThai"><option value="HoatDong">Hoạt động</option><option value="BaoTri">Bảo trì</option></select>
+                <select name="TrangThai" id="trangThai"><option value="HoatDong">Hoạt động</option><option value="BaoTri">Bảo trì</option></select>
             </label>
             <div class="sb-form-actions" style="margin-top:15px;">
                 <button type="button" class="btn-sb" onclick="document.getElementById('roomModal').hidden = true">Hủy</button>
-                <button type="submit" class="btn-sb primary">Lưu phòng</button>
+                <button type="submit" class="btn-sb primary" id="btnSubmit">Lưu phòng</button>
             </div>
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = "Thêm phòng học";
+            document.getElementById('roomForm').action = "/Rooms/Create";
+            document.getElementById('roomId').value = "";
+            document.getElementById('kyHieu').value = "";
+            document.getElementById('tenPhong').value = "";
+            document.getElementById('maToa').value = "";
+            document.getElementById('maLoai').value = "";
+            document.getElementById('tang').value = "";
+            document.getElementById('sucChua').value = "40";
+            document.getElementById('trangThai').value = "HoatDong";
+            document.getElementById('roomModal').hidden = false;
+        }
+
+        function openEditModal(id, kyHieu, tenPhong, maToa, maLoai, tang, sucChua, trangThai) {
+            document.getElementById('modalTitle').innerText = "Chỉnh sửa phòng học";
+            document.getElementById('roomForm').action = "/Rooms/Edit";
+            document.getElementById('roomId').value = id;
+            document.getElementById('kyHieu').value = kyHieu;
+            document.getElementById('tenPhong').value = tenPhong;
+            document.getElementById('maToa').value = maToa;
+            document.getElementById('maLoai').value = maLoai;
+            document.getElementById('tang').value = tang;
+            document.getElementById('sucChua').value = sucChua;
+            document.getElementById('trangThai').value = trangThai;
+            document.getElementById('roomModal').hidden = false;
+        }
+    </script>
+}

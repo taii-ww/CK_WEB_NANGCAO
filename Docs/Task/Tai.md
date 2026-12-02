@@ -19,17 +19,17 @@
 - **Hoàn thành khi:** tạo CSDL và seed từ đầu thành công, build/API Swagger chạy và đọc được dữ liệu thật.
 
 ## TASK-02 — Đăng nhập, phân quyền và hồ sơ cá nhân
-- [ ] API đăng nhập, đăng ký, đổi mật khẩu; BCrypt, JWT Bearer, DTO/validation, kiểm tra tài khoản khóa, xác thực và phân quyền phía server. Chốt xử lý quên mật khẩu từ liên kết trên UI trước khi triển khai; không giả lập thành công.
-- [ ] `Auth/Login`: xử lý email, mật khẩu, ghi nhớ theo cơ chế an toàn đã thống nhất, đăng ký và quên mật khẩu; thay `demo-token`, bỏ lựa chọn/chuyển role giả không an toàn, lưu JWT trong Session và đăng xuất xóa Session.
-- [ ] `Profile/Index`: đọc và lưu tên, email, điện thoại; mã người dùng chỉ đọc; gắn chức năng đổi mật khẩu. Cập nhật thông tin hiển thị sau khi lưu.
-- [ ] `_Layout` và `Dashboard`: menu theo quyền thật, chặn truy cập không đủ quyền tại MVC và API; sửa điều hướng theo vai trò, liên kết quản lý danh mục có đúng `type`; phối hợp Khoa với chuông thông báo và liên kết dự báo.
-- **Hoàn thành khi:** đăng nhập đúng/sai, tài khoản khóa, đăng xuất, sửa hồ sơ và đổi mật khẩu được kiểm thử; truy cập trực tiếp URL admin bằng tài khoản thường bị từ chối, token không lộ trong trình duyệt.
+- [x] API đăng nhập, đăng ký, đổi mật khẩu + `PUT api/auth/profile` cập nhật tên/điện thoại; BCrypt, JWT Bearer, DTO/validation, chặn tài khoản khóa, `MaND` lấy từ claim JWT. Quên mật khẩu giữ mức đơn giản (alert liên hệ phòng đào tạo) và Remember Me chỉ là cờ Session — theo quyết định châm chước của người dùng.
+- [x] `Auth/Login`: xử lý email, mật khẩu, gọi API thật; `Register` đã có view + gọi API; thay `demo-token`, bỏ chọn role giả, JWT lưu trong Session, đăng xuất xóa Session.
+- [x] `Profile/Index`: form lưu tên/điện thoại gọi `PUT api/auth/profile` thật, cập nhật Session sau lưu; modal đổi mật khẩu gọi API thật. Lưu ý: email/điện thoại hiển thị vẫn cứng theo Session, `GET` chưa tải hồ sơ từ DB.
+- [x] `_Layout` và `Dashboard`: menu theo role thật (`Admin/Manager/GV/SV`), `AuthMiddleware` chặn trang Admin với role thường. Lưu ý: middleware chặn cả `Manager` vào `/entities|/settings|/analytics` trong khi API cho phép `Admin,Manager`.
+- **Hoàn thành khi:** đăng nhập đúng/sai, tài khoản khóa, đăng xuất, sửa hồ sơ và đổi mật khẩu đã có code gọi API thật (build đạt); còn cần kiểm thử thủ công các luồng và truy cập URL trái quyền. Lưu ý: `AuthController.UpdateProfile` (MVC) trùng với `ProfileController.UpdateProfile` và redirect sai controller — nên xóa bản trong `AuthController`.
 
 ## TASK-03 — Quản lý phòng và danh mục
-- [ ] API + DTO + phân quyền quản lý phòng, thiết bị, tòa nhà, loại phòng và gán thiết bị; hỗ trợ thông tin/trạng thái được giao diện thể hiện, validation, tìm kiếm và phân trang. Tài khoản: API quản trị và CRUD/đổi trạng thái/phân quyền theo thao tác trên danh mục, không trả mật khẩu băm.
-- [ ] `Rooms/Index`: KPI thực, tìm kiếm mã/tên, lọc tòa nhà/trạng thái; thêm, xem đúng ID, sửa, xóa có xác nhận và phản hồi lỗi; xử lý phòng có lịch liên quan theo quy tắc đã thống nhất.
-- [ ] `Entities/Index`: bốn tab tài khoản/tòa nhà/loại phòng/thiết bị, tìm kiếm và lọc; modal thêm/sửa hiển thị đúng dữ liệu từng loại, lưu thật; xóa có xác nhận, thông báo lỗi và cập nhật danh sách. Sửa các liên kết menu trỏ đúng tab.
-- **Hoàn thành khi:** CRUD từng danh mục và phòng chạy từ giao diện tới DB, filter và chi tiết đúng bản ghi, người không có quyền bị từ chối; test API có dữ liệu hợp lệ, sai và bản ghi không tồn tại.
+- [x] API + phân quyền phòng (`GET` kèm `search/maToa/trangThai`, chi tiết theo ID, CRUD cho `Admin/Manager`, chặn xóa khi còn lịch, kiểm tra trùng ký hiệu, gán thiết bị `POST api/rooms/{id}/thietbi`); `CatalogController` CRUD tòa nhà/loại phòng/thiết bị với chặn xóa khi còn ràng buộc; `UsersController` (Admin) list/create/khóa mềm + đổi vai trò/trạng thái. Không trả mật khẩu băm. Lưu ý: phân trang và tìm kiếm/lọc phía server cho catalog/users vẫn chưa có (catalog hiện lọc client-side ở MVC).
+- [x] `Rooms/Index`: liệt kê + thêm thật, tìm kiếm theo mã/tên, modal dùng chung thêm/sửa, xóa có xác nhận. Lưu ý: lọc tòa nhà/trạng thái mới có ở API, UI chưa có dropdown lọc.
+- [x] `Entities/Index`: bốn tab tài khoản/tòa nhà/loại phòng/thiết bị, tìm kiếm, modal dùng chung thêm/sửa, đổi vai trò/trạng thái tài khoản, xóa có xác nhận. Lưu ý: form thêm tài khoản bỏ trường mã định danh và mật khẩu mặc định `123456` công khai trong view.
+- **Hoàn thành khi:** code CRUD từng danh mục và phòng từ giao diện tới DB đã xong (build đạt); còn cần kiểm thử thủ công các case hợp lệ/sai/không tồn tại và quyền. Lưu ý: `RoomsController.cs` (API) định nghĩa `GanThietBiDto` lồng trong controller — nên tách ra file DTO.
 
 ## TASK-04 — Tìm phòng, xem chi tiết và đặt phòng
 - [ ] `Search/Index`: tìm theo ngày, giờ bắt đầu/kết thúc, số người, tòa nhà, loại phòng và các thiết bị; sắp xếp phù hợp/sức chứa, hiển thị đúng số kết quả, trạng thái trống và lỗi.

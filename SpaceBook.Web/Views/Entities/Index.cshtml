@@ -10,7 +10,7 @@
         <p>Quản lý thông tin @singular trong hệ thống.</p>
     </div>
     <div class="sb-heading-actions">
-        <button class="btn-sb primary" onclick="openModal()"><i class="bi bi-plus-lg"></i> Thêm @singular</button>
+        <button class="btn-sb primary" onclick="openCreateModal()"><i class="bi bi-plus-lg"></i> Thêm @singular</button>
     </div>
 </div>
 
@@ -23,6 +23,15 @@
 </div>
 
 <section class="sb-panel">
+    <!-- Thanh Tìm kiếm -->
+    <div style="padding: 20px;">
+        <form method="get" action="/Entities/Index" class="d-flex gap-2">
+            <input type="hidden" name="type" value="@type" />
+            <input name="search" placeholder="Tìm theo mã, tên..." style="max-width:300px;" value="@ViewBag.Search" />
+            <button type="submit" class="btn-sb primary"><i class="bi bi-search"></i> Tìm</button>
+        </form>
+    </div>
+
     <div class="sb-table-scroll">
         <table class="sb-table">
             <thead>
@@ -42,6 +51,7 @@
                         <th>Tên tòa nhà</th>
                         <th>Địa chỉ</th>
                         <th>Số tầng</th>
+                        <th>Trạng thái</th>
                         <th>Thao tác</th>
                     }
                     else if (type == "types")
@@ -49,6 +59,7 @@
                         <th>Ký hiệu</th>
                         <th>Tên loại</th>
                         <th>Mô tả</th>
+                        <th>Trạng thái</th>
                         <th>Thao tác</th>
                     }
                     else
@@ -56,6 +67,7 @@
                         <th>Ký hiệu</th>
                         <th>Tên thiết bị</th>
                         <th>Mô tả</th>
+                        <th>Trạng thái</th>
                         <th>Thao tác</th>
                     }
                 </tr>
@@ -65,6 +77,9 @@
                 {
                     foreach (var item in data)
                     {
+                        // Lấy ID tương ứng với từng loại
+                        var id = type == "accounts" ? (int)item.MaND : type == "buildings" ? (int)item.MaToa : type == "types" ? (int)item.MaLoai : (int)item.MaTB;
+
                         <tr>
                             @if (type == "accounts")
                             {
@@ -80,40 +95,32 @@
                                 <td><strong>@item.TenToa</strong></td>
                                 <td>@item.DiaChi</td>
                                 <td>@item.SoTang</td>
+                                <td><span class="sb-badge green">@item.TrangThai</span></td>
                             }
                             else if (type == "types")
                             {
                                 <td>@item.KyHieu</td>
                                 <td><strong>@item.TenLoai</strong></td>
                                 <td>@item.MoTa</td>
+                                <td><span class="sb-badge green">@item.TrangThai</span></td>
                             }
                             else
                             {
                                 <td>@item.KyHieu</td>
                                 <td><strong>@item.TenTB</strong></td>
                                 <td>@item.MoTa</td>
+                                <td><span class="sb-badge green">@item.TrangThai</span></td>
                             }
                             <td>
-                                <form method="post" asp-action="Delete" style="display:inline;">
-                                    <input type="hidden" name="type" value="@type" />
-                                    @if (type == "accounts")
-                                    {
-                                        <input type="hidden" name="id" value="@item.MaND" />
-                                    }
-                                    else if (type == "buildings")
-                                    {
-                                        <input type="hidden" name="id" value="@item.MaToa" />
-                                    }
-                                    else if (type == "types")
-                                    {
-                                        <input type="hidden" name="id" value="@item.MaLoai" />
-                                    }
-                                    else
-                                    {
-                                        <input type="hidden" name="id" value="@item.MaTB" />
-                                    }
-                                    <button type="submit" style="color:#d76565; font-size:10px;" onclick="return confirm('Bạn có chắc muốn xóa?')">Xóa</button>
-                                </form>
+                                <div style="display:flex; gap:12px;">
+                                    <button class="sb-text-link" onclick="openEditModal('@id', '@item.KyHieu', '@(type == "accounts" ? item.TenND : type == "buildings" ? item.TenToa : type == "types" ? item.TenLoai : item.TenTB)', '@(type == "buildings" ? item.DiaChi : item.MoTa)', '@(type == "buildings" ? item.SoTang : "")', '@(type == "accounts" ? item.DienThoai : "")', '@(type == "accounts" ? item.VaiTro : "")', '@item.TrangThai')">Sửa</button>
+
+                                    <form method="post" asp-action="Delete" style="display:inline;">
+                                        <input type="hidden" name="type" value="@type" />
+                                        <input type="hidden" name="id" value="@id" />
+                                        <button type="submit" style="color:#d76565; font-size:10px;" onclick="return confirm('Bạn có chắc muốn xóa @singular này?')">Xóa</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     }
@@ -123,45 +130,54 @@
     </div>
 </section>
 
-<!-- Modal Thêm -->
+<!-- Modal Dùng Chung cho Thêm/Sửa -->
 <div class="sb-modal-overlay" id="entityModal" hidden onclick="if(event.target.id==='entityModal')closeModal()">
     <div class="sb-modal" onclick="event.stopPropagation()">
         <button class="sb-modal-close sb-icon-btn" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
-        <h2>Thêm @singular mới</h2>
-        <form method="post" asp-action="Create">
+
+        <h2 id="modalTitle">Thêm @singular mới</h2>
+
+        <form method="post" id="entityForm">
             <input type="hidden" name="type" value="@type" />
+            <input type="hidden" name="id" id="itemId" value="" />
 
             @if (type == "accounts")
             {
-                <label class="sb-field"><span>Họ tên *</span><input name="TenND" required /></label>
-                <label class="sb-field"><span>Email *</span><input name="Email" type="email" required /></label>
-                <label class="sb-field"><span>Mã định danh</span><input name="MaDinhDanh" /></label>
-                <label class="sb-field"><span>Số điện thoại</span><input name="DienThoai" /></label>
-                <p style="font-size:10px;color:red;">* Mật khẩu mặc định là 123456</p>
+                <label class="sb-field"><span>Họ tên *</span><input name="TenND" id="val1" required /></label>
+                <label class="sb-field"><span>Email</span><input name="Email" id="valEmail" type="email" readonly /></label>
+                <label class="sb-field"><span>Số điện thoại</span><input name="DienThoai" id="val5" /></label>
+                <label class="sb-field">
+                    <span>Vai trò</span>
+                    <select name="VaiTro" id="val6"><option value="SV">Sinh viên</option><option value="GV">Giảng viên</option><option value="Manager">Quản lý</option><option value="Admin">Admin</option></select>
+                </label>
+                <label class="sb-field">
+                    <span>Trạng thái</span>
+                    <select name="TrangThai" id="val7"><option value="HoatDong">Hoạt động</option><option value="Khoa">Khóa</option></select>
+                </label>
             }
             else if (type == "buildings")
             {
-                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" required /></label>
-                <label class="sb-field"><span>Tên tòa nhà *</span><input name="TenToa" required /></label>
-                <label class="sb-field"><span>Địa chỉ</span><input name="DiaChi" /></label>
-                <label class="sb-field"><span>Số tầng</span><input name="SoTang" type="number" value="1" /></label>
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="val1" required /></label>
+                <label class="sb-field"><span>Tên tòa nhà *</span><input name="TenToa" id="val2" required /></label>
+                <label class="sb-field"><span>Địa chỉ</span><input name="DiaChi" id="val3" /></label>
+                <label class="sb-field"><span>Số tầng</span><input name="SoTang" id="val4" type="number" /></label>
             }
             else if (type == "types")
             {
-                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" required /></label>
-                <label class="sb-field"><span>Tên loại *</span><input name="TenLoai" required /></label>
-                <label class="sb-field"><span>Mô tả</span><input name="MoTa" /></label>
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="val1" required /></label>
+                <label class="sb-field"><span>Tên loại *</span><input name="TenLoai" id="val2" required /></label>
+                <label class="sb-field"><span>Mô tả</span><input name="MoTa" id="val3" /></label>
             }
             else
             {
-                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" required /></label>
-                <label class="sb-field"><span>Tên thiết bị *</span><input name="TenTB" required /></label>
-                <label class="sb-field"><span>Mô tả</span><input name="MoTa" /></label>
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="val1" required /></label>
+                <label class="sb-field"><span>Tên thiết bị *</span><input name="TenTB" id="val2" required /></label>
+                <label class="sb-field"><span>Mô tả</span><input name="MoTa" id="val3" /></label>
             }
 
             <div class="sb-form-actions">
                 <button type="button" class="btn-sb" onclick="closeModal()">Hủy</button>
-                <button type="submit" class="btn-sb primary">Lưu thông tin</button>
+                <button type="submit" class="btn-sb primary" id="btnSubmit">Lưu thông tin</button>
             </div>
         </form>
     </div>
@@ -169,7 +185,32 @@
 
 @section Scripts {
     <script>
-        function openModal() { document.getElementById('entityModal').hidden = false; }
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = "Thêm @singular mới";
+            document.getElementById('entityForm').action = "/Entities/Create";
+            document.getElementById('itemId').value = "";
+            // Reset các trường input
+            document.querySelectorAll('#entityForm input:not([type=hidden])').forEach(el => el.value = '');
+            document.getElementById('entityModal').hidden = false;
+        }
+
+        function openEditModal(id, val1, val2, val3, val4, val5, val6, val7) {
+            document.getElementById('modalTitle').innerText = "Chỉnh sửa @singular";
+            document.getElementById('entityForm').action = "/Entities/Edit";
+            document.getElementById('itemId').value = id;
+
+            // Đổ dữ liệu vào các trường
+            if (document.getElementById('val1')) document.getElementById('val1').value = val1 || '';
+            if (document.getElementById('val2')) document.getElementById('val2').value = val2 || '';
+            if (document.getElementById('val3')) document.getElementById('val3').value = val3 || '';
+            if (document.getElementById('val4')) document.getElementById('val4').value = val4 || '';
+            if (document.getElementById('val5')) document.getElementById('val5').value = val5 || '';
+            if (document.getElementById('val6')) document.getElementById('val6').value = val6 || 'SV';
+            if (document.getElementById('val7')) document.getElementById('val7').value = val7 || 'HoatDong';
+
+            document.getElementById('entityModal').hidden = false;
+        }
+
         function closeModal() { document.getElementById('entityModal').hidden = true; }
     </script>
 }

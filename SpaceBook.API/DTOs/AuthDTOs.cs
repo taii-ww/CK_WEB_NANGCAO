@@ -47,3 +47,9 @@ public class AuthResponseDto
     public string VaiTro { get; set; } = null!;
     public int MaND { get; set; }
 }
+
+public class UpdateProfileDto
+{
+    [Required] public string TenND { get; set; } = null!;
+    public string? DienThoai { get; set; }
+}
