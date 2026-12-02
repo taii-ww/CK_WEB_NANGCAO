@@ -1,48 +1,47 @@
-# PHÂN CÔNG — KHOA (~42% khối lượng)
+# PHÂN CÔNG CÔNG VIỆC — KHOA
 
-- **Nhánh Git:** `feat/khoa-...` (mỗi TASK một commit nhỏ, merge qua PR riêng)
-- **Phạm vi phụ trách:** (1) API danh mục: người dùng, phòng, thiết bị + thống kê; (2) Toàn bộ MVC: nối HttpClient từ Views tĩnh hiện có sang API thật (auth, phòng, booking, duyệt, thông báo, thống kê/AI); (3) Báo cáo + slide bảo vệ.
+**Nhánh:** `feat/khoa-...`
 
-## KHUNG CHUNG (thống nhất với Tài trước khi code, tránh đụng nhau)
-- Không tự ý sửa CSDL — dùng script + seed của Tài (`Docs/Database/*.sql`). Cần thêm cột/bảng thì báo Tài sửa, rồi chạy lại `Scaffold-DbContext -Force`.
-- JWT: Tài cấp token với claim `MaND`/`Email`/`VaiTro`; phía MVC (Khoa) chỉ lưu token vào Session (`JwtToken`, `FullName`, `Role`) và gắn header `Authorization: Bearer <token>` khi gọi API — không tự sinh/giải mã token ở MVC.
-- Format lỗi API: `{ "message": "...", "traceId": "..." }` do middleware của Tài trả về — MVC hiển thị `message` này cho người dùng.
-- DTO ở `SpaceBook.API/DTOs/` là của Tài quản lý; Khoa cần shape mới thì nhắn Tài thêm, không sửa file DTO đang dùng.
-- Route API: `api/[controller]`; trùng lịch → `409` (Khoa hiển thị thông báo thân thiện thay vì lỗi thô).
+**Phạm vi:** Cụm xét duyệt yêu cầu và thông báo; thống kê, dự báo và cài đặt hệ thống; kiểm thử tích hợp, báo cáo và slide. Mỗi cụm gồm API, MVC, giao diện và test tương ứng.
 
----
+## Thống nhất trước khi làm song song
+- Chức năng ưu tiên đối chiếu từ view và tương tác hiện có, không coi các nút toast/dữ liệu giả là nghiệp vụ đã hoàn thành. Dùng đặc tả để bổ sung yêu cầu nền tảng và AI.
+- Tài phụ trách schema, scaffold, cấu hình API/MVC, auth, layout và cụm phòng/đặt lịch; Khoa chủ động làm controller/DTO/view riêng, thống nhất hợp đồng API và trạng thái lịch trước. Trong lúc chờ có thể dùng mock cục bộ; tích hợp lại sau khi Tài bàn giao nhánh nền tảng. Hạn chế sửa đồng thời `Program.cs`, schema, `AppDbContext`, layout và CSS chung.
+- Thống nhất quyền thật và ánh xạ `admin/manager/user` đang có trên giao diện với role JWT; không tin vai trò hoặc mã người dùng do client gửi. API lấy mã người dùng từ claim, MVC gọi API qua HttpClient và giữ JWT trong Session.
+- Chốt định dạng lỗi, dữ liệu phân trang, danh sách trạng thái và hợp đồng phòng/lịch/thông báo; những bổ sung như xuất file, cài đặt hoặc dữ liệu dự báo cần thống nhất nội dung và schema với Tài. Các thay đổi thiết kế được ghi vào tài liệu thay vì tự giả định đã có sẵn.
 
-### TASK-01: API Quản lý Người dùng (Admin)
-- [ ] `GET /api/nguoidung` (lọc vai trò/trạng thái + phân trang `Skip/Take`), `PUT /api/nguoidung/{id}/vaitro`, `PUT /api/nguoidung/{id}/khoa` — tất cả `[Authorize(Roles="Admin")]`, không trả `MatKhauHash`.
-- [ ] Test Postman: user thường gọi → `403`; khóa user rồi login → `401`.
-- **Xong khi:** đủ 3 endpoint chạy đúng phân quyền, phân trang đúng, response không lộ mật khẩu.
+## TASK-01 — Danh sách và chi tiết xét duyệt
+- [ ] API danh sách yêu cầu và chi tiết theo ID: quyền truy cập đúng vai trò; hỗ trợ tab tất cả/chờ/đã duyệt/từ chối/hủy/hoàn thành, tìm mã/người, lọc tòa nhà/trạng thái, phân trang và số lượng đúng dữ liệu.
+- [ ] `Requests/Index`: nối các tab, tìm kiếm, bộ lọc, phân trang, nút xuất và link chi tiết mang đúng ID; xuất dữ liệu theo bộ lọc, thống nhất định dạng file.
+- [ ] `Requests/Detail`: thông tin người đặt, phòng, thời gian, mục đích, lịch/trùng lịch và timeline theo dữ liệu thực; duyệt/từ chối qua modal, xác nhận thao tác, bắt buộc và gửi lý do từ chối.
+- [ ] API duyệt/từ chối có phân quyền, kiểm tra trạng thái hợp lệ; thay đổi trạng thái, ghi lịch sử và tạo thông báo cho người đặt một cách nhất quán. Đồng bộ contract trạng thái với Tài.
+- **Hoàn thành khi:** từ danh sách lọc được yêu cầu, mở đúng chi tiết, duyệt/từ chối thật; thiếu lý do bị chặn, thao tác lặp hoặc không đủ quyền được xử lý, lịch sử và thông báo phản ánh đúng kết quả.
 
-### TASK-02: API Phòng + Thiết bị + Thống kê
-- [ ] CRUD `api/phong` (xóa khi còn lịch `ChoDuyet`/`DaDuyet` → `400`; `TrangThai HoatDong/BaoTri`), CRUD `api/thietbi`, gán thiết bị `POST /api/phong/{id}/thietbi`; `GET /api/phong` lọc sức chứa/loại/thiết bị + phân trang.
-- [ ] `GET /api/thongke/luotdat` (theo tuần/tháng) + `GET /api/thongke/tyle-sudung` (phòng đặt nhiều nhất), phục vụ Chart.js.
-- **Xong khi:** CRUD + lọc/phân trang đúng; endpoint thống kê trả đúng shape đã chốt để vẽ biểu đồ; Postman test đủ case `200/201/204/400/404`.
+## TASK-02 — Lịch sử xét duyệt và thông báo
+- [ ] API lịch sử xét duyệt có tìm mã/người xử lý, lọc hành động/ngày, phân trang và dữ liệu để xuất; `Requests/History` nối các điều khiển này và mở đúng yêu cầu theo ID.
+- [ ] API lấy thông báo của người đang đăng nhập và đánh dấu đã đọc, kiểm tra quyền sở hữu; UI chuông trong `_Layout` thay số 12 và nội dung mẫu bằng dữ liệu thật, xem yêu cầu liên quan đúng ID. Thống nhất cách sửa layout với Tài.
+- [ ] Phối hợp với Tài để thông báo và chi tiết nhất quán giữa yêu cầu admin và lịch cá nhân; chỉ trả thông tin người dùng được phép xem.
+- **Hoàn thành khi:** sau khi duyệt/từ chối, lịch sử và thông báo xuất hiện đúng người; lọc, xuất, phân trang và đánh dấu đã đọc hoạt động, tài khoản khác không đọc/sửa thông báo của chủ sở hữu.
 
-### TASK-03: MVC Auth thật (thay login giả)
-- [ ] Viết lại `AuthController`: `Login`/`Register`/`ChangePassword` gọi API của Tài qua `HttpClient "SpaceBookAPI"`, lưu JWT vào Session; `Logout` xóa Session; xóa logic `demo-token` + `SwitchRole` giả hiện tại.
-- [ ] Views `Auth/*`: giữ layout, gắn validation + hiển thị `message` lỗi từ API.
-- **Xong khi:** login sai → ở lại form + báo lỗi; login đúng 3 vai trò → vào Dashboard đúng menu; F12 không thấy token lộ ở client.
+## TASK-03 — Dashboard và báo cáo thống kê
+- [ ] API thống kê theo quyền: KPI, yêu cầu gần đây, số lượt đặt theo kỳ, tỷ lệ sử dụng/top phòng; bộ lọc khoảng thời gian và tòa nhà theo giao diện. Thống nhất định nghĩa tỷ lệ sử dụng và quyền xem.
+- [ ] `Dashboard/Index`: thay ngày/KPI/bảng/biểu đồ Chart.js mẫu; chọn tuần cập nhật dữ liệu, các ô và liên kết điều hướng đúng nội dung/quyền, chi tiết truyền ID. Phối hợp Tài khi sửa dashboard theo role.
+- [ ] `Analytics/Index`: áp dụng khoảng từ–đến/tòa nhà cho KPI, biểu đồ, top phòng và phần dự báo phù hợp; nút xuất tạo file dữ liệu thực theo bộ lọc và quyền được cấp.
+- **Hoàn thành khi:** đối chiếu số liệu với dữ liệu DB cho các bộ lọc và trường hợp rỗng; đổi khoảng thời gian làm thay đổi kết quả, xuất được file, không còn biểu đồ/KPI hard-code.
 
-### TASK-04: MVC Phòng + Tìm kiếm + FullCalendar
-- [ ] `RoomsController` + `SearchController` + `BookingController`: gọi `GET /api/phong` (lọc + phân trang), `GET detail`, `POST /api/lichdat`; thay số liệu cứng (48/42/06/12) bằng dữ liệu API.
-- [ ] `CalendarController` + `Views/Calendar/Index`: FullCalendar tải sự kiện qua Action MVC (Action gọi tiếp sang API, JS không gọi API trực tiếp); form đặt phòng báo rõ `409` trùng lịch / phòng bảo trì.
-- **Xong khi:** lọc + phân trang hoạt động với DB thật; đặt phòng trùng giờ hiện thông báo thân thiện; không còn số liệu tĩnh.
+## TASK-04 — Dự báo AI từ giao diện báo cáo
+- [ ] Xác nhận yêu cầu FastTree hay C4.5 trước khi làm sâu; chuẩn bị dữ liệu lịch sử hoặc sinh dữ liệu mẫu có ghi rõ nguồn, chia tập huấn luyện/kiểm tra.
+- [ ] API Admin huấn luyện, lưu mô hình và dự báo tuần tới bằng ML.NET/FastTree nếu được chấp thuận; đo Accuracy trên tập kiểm tra, cung cấp kết quả và thông tin mô hình cho báo cáo.
+- [ ] `Analytics/Index`: nút huấn luyện lại gọi API qua MVC, hiển thị trạng thái/lỗi; thay các dự báo, độ tin cậy/gợi ý mẫu bằng kết quả thực hoặc trạng thái chưa có mô hình. Sửa liên kết `AIForecast` chưa có đích sang trang phù hợp hoặc tạo trang theo quyết định thống nhất.
+- **Hoàn thành khi:** Admin huấn luyện và xem được dự báo từ dữ liệu thật/mẫu được ghi rõ; có kết quả đánh giá, xử lý chưa đủ dữ liệu/chưa có mô hình và từ chối người không có quyền.
 
-### TASK-05: MVC Lịch cá nhân + Duyệt + Thông báo
-- [ ] `MyBookingsController` (xem/hủy lịch của mình), `RequestsController` (Admin duyệt/từ chối kèm lý do, xem `History`/`Detail`), `ProfileController` + badge thông báo (đánh dấu đã đọc).
-- [ ] Phân quyền View: user thường không vào được trang Admin (chặn ở Controller, không chỉ ẩn menu).
-- **Xong khi:** đi hết luồng user đặt → admin duyệt → user nhận thông báo → user hủy (trước giờ) trên giao diện thật.
+## TASK-05 — Cài đặt hệ thống
+- [ ] Thống nhất với Tài schema và quy tắc cho số ngày đặt trước, thời hạn hủy, giờ mở/đóng và bật/tắt thông báo trong `Settings/Index`; xác định rõ cách áp dụng và vai trò được sửa.
+- [ ] Xây dựng API đọc/lưu cấu hình, validation và phân quyền; form MVC tải/lưu thật, thông báo kết quả, không chỉ toast. Phối hợp Tài áp dụng các quy tắc đã thống nhất vào đặt/hủy và phối hợp TASK-02 cho thông báo.
+- **Hoàn thành khi:** lưu rồi tải lại vẫn còn cấu hình, đầu vào không hợp lệ bị từ chối và các quy tắc được thống nhất có hiệu lực trong luồng tương ứng.
 
-### TASK-06: MVC Admin danh mục + Thống kê/AI
-- [ ] `EntitiesController` (`accounts/buildings/types/equipment`), `DashboardController`, `SettingsController`: nối sang API TASK-01/02 của Khoa.
-- [ ] `AnalyticsController` + `Views/Analytics/Index`: Chart.js vẽ 2 endpoint thống kê; bảng/biểu đồ dự báo tuần tới từ `GET /api/ai/forecast` của Tài (+ nút gọi `POST /api/ai/train` cho Admin).
-- **Xong khi:** biểu đồ thống kê + dự báo hiển thị bằng dữ liệu thật; toàn bộ trang Admin hết dữ liệu cứng.
-
-### TASK-07: Kiểm thử + Báo cáo + Slide bảo vệ
-- [ ] Postman test toàn bộ endpoint của Khoa + chạy lại collection của Tài sau khi merge 2 nhánh.
-- [ ] Viết báo cáo (tên đề tài, use case tổng quát + phân rã, ERD, phần API/MVC/ML) + slide + kịch bản demo (tài khoản Admin/GV/SV, luồng đặt → duyệt → thông báo → dự báo AI).
-- **Xong khi:** demo end-to-end không lỗi trên DB mới seed; báo cáo/slide nộp đúng hạn, merge PR `feat/khoa-*` sạch.
+## TASK-06 — Kiểm thử, báo cáo và bảo vệ
+- [ ] Viết và chạy Postman collection cho xét duyệt, lịch sử, thông báo, thống kê, AI và cài đặt; kiểm tra dữ liệu hợp lệ/sai, quyền sở hữu, `401/403/404`, trạng thái không hợp lệ và các luồng lỗi.
+- [ ] Sau khi merge, cùng Tài chạy lại collection hai cụm và demo end-to-end trên DB seed: đăng nhập → tìm/đặt → duyệt/từ chối → lịch cá nhân/thông báo → thống kê/dự báo; ghi và phân công sửa lỗi.
+- [ ] Chủ trì báo cáo và slide: tên đề tài, use case tổng quát/phân rã theo UI đã hoàn thiện, ERD thực tế, API/MVC, kiểm thử, AI và Accuracy, ghi rõ dữ liệu mẫu; chuẩn bị tài khoản và kịch bản bảo vệ cùng Tài.
+- **Hoàn thành khi:** có kết quả test ghi rõ đạt/chưa đạt, demo tích hợp chạy được, báo cáo/slide khớp sản phẩm và các giới hạn còn lại được nêu rõ.

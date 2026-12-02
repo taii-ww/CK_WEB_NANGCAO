@@ -4,7 +4,7 @@
 - **Cập nhật lần cuối:** 2026-12-02 (rà soát thực tế source code)
 - **Giai đoạn hiện tại:** Giai đoạn 3 - Giao diện (khung UI tĩnh, chưa nối backend)
 - **Đang thực hiện:** Backend Web API vẫn là template trắng; cần dựng CSDL + EF Core + JWT + nghiệp vụ đặt/duyệt lịch
-- **Bước tiếp theo:** Viết script SQL `dbQUANLYPHONG` (7 bảng tb*) → cài NuGet EF Core 6.0.x + JwtBearer + BCrypt → `Scaffold-DbContext` sinh Models/`AppDbContext` → `IRepository<T>`/`Repository<T>`
+- **Bước tiếp theo:** Tài và Khoa thống nhất quyền, hợp đồng API và thiết kế CSDL theo UI; Tài chuẩn bị script SQL, EF Core và nền tảng chung, Khoa phát triển song song các cụm được phân công theo contract.
 
 ---
 
@@ -29,17 +29,18 @@
 - [ ] API Thông báo (lấy danh sách, đánh dấu đã đọc) — **chưa có**
 
 ### Giai đoạn 3: Giao diện (ASP.NET Core MVC)
-- [x] Cấu hình `AddHttpClient` và `AddSession` lưu JWT phía server — **`SpaceBook.Web/Program.cs` đã có `AddSession` + `AddHttpClient("SpaceBookAPI")` + `AddHttpContextAccessor`, route mặc định `Auth/Login`**
-- [x] Layout chung Bootstrap 5 + phân menu theo vai trò (Admin / GV / SV) — **`Views/Shared/_Layout.cshtml` + `site.css`; Dashboard phân nhánh `user/admin/manager` theo Session**
-- [x] Trang Đăng nhập / Đăng ký / Đổi mật khẩu — **khung View `Auth/Login.cshtml` xong, nhưng `AuthController` chỉ là login giả (`demo-token`, không gọi API, không kiểm tra mật khẩu)**
-- [x] Trang Danh sách phòng (bộ lọc sức chứa, loại phòng, thiết bị + phân trang) — **khung View `Rooms/Index`, `Rooms/Detail`, `Search/Index` xong với số liệu cứng (48/42/06/12); filter chưa gọi API**
-- [x] Tích hợp FullCalendar xem lịch trống & form đặt phòng — **khung View `Calendar/Index`, `Booking/Index` đã có; Controllers chỉ `return View()`, chưa nối API**
-- [x] Trang Lịch cá nhân & Thông báo — **khung View `MyBookings/Index`, `Profile/Index` đã có, dữ liệu tĩnh**
-- [x] Khu vực Admin: Quản lý phòng, thiết bị, người dùng, duyệt/từ chối lịch — **khung View `Requests/Index|Detail|History`, `Entities/Index`, `Analytics/Index`, `Settings/Index` đã có (theo commit "hoàn thành giao diện"); toàn bộ nút bấm mới `showToast`/tĩnh**
+- [ ] Cấu hình `AddHttpClient` và `AddSession` lưu JWT thật phía server — **đã đăng ký Session và HttpClient, nhưng hiện chỉ lưu `demo-token` và chưa gọi API**.
+- [ ] Layout và phân quyền thực tế — **đã có layout, menu thay đổi theo role giả trong Session; chưa kiểm soát truy cập thực sự**.
+- [ ] Đăng nhập / Đăng ký / Đổi mật khẩu — **có form đăng nhập giả; đăng ký và quên mật khẩu là liên kết chưa xử lý**.
+- [ ] Danh sách, chi tiết, tìm kiếm và quản lý phòng — **đã có khung view và dữ liệu mẫu; chưa nối bộ lọc, CRUD và API**.
+- [ ] Lịch sử dụng & đặt phòng — **FullCalendar đã tích hợp với sự kiện mẫu và điều hướng lịch; form đặt phòng chưa gửi dữ liệu thật**.
+- [ ] Lịch cá nhân, lịch sử và thông báo — **có giao diện mẫu, chưa nối dữ liệu, hủy lịch hoặc thông báo thực**.
+- [ ] Khu vực Admin — **có view yêu cầu, lịch sử duyệt, danh mục tài khoản/tòa nhà/loại phòng/thiết bị, thống kê và cài đặt; thao tác nghiệp vụ chưa nối backend**.
+- [ ] Hoàn thiện hồ sơ cá nhân, điều hướng theo ID, xuất dữ liệu và cài đặt theo các điều khiển hiện có trên giao diện.
 
 ### Giai đoạn 4: Thống kê & Học máy (ML.NET)
 - [ ] API thống kê số lượt đặt theo tuần/tháng & tỷ lệ sử dụng phòng — **chưa có**
-- [ ] Giao diện biểu đồ thống kê bằng Chart.js — **mới có khung trang `Analytics/Index`, chưa có Chart.js thật**
+- [ ] Giao diện biểu đồ thống kê bằng Chart.js với dữ liệu thực — **Dashboard và Analytics đã dùng Chart.js với dữ liệu mẫu, chưa nối API**.
 - [ ] Script/hàm sinh dữ liệu mẫu huấn luyện cho `tbLICHDAT` — **chưa có**
 - [ ] Xây dựng mô hình ML.NET (`FastTree`) dự đoán mức độ kín phòng (`Cao` / `Thấp`) + đo Accuracy — **chưa có**
 - [ ] API `POST /api/ai/train` & `GET /api/ai/forecast` (Admin) — **chưa có**
@@ -61,8 +62,9 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-02:** Rà soát tĩnh các Razor view và JS, phân công lại `Docs/Task/Tai.md` và `Docs/Task/Khoa.md` theo tương tác UI và cụm API–MVC; Tài nhận nền tảng, tài khoản, phòng và đặt lịch; Khoa nhận xét duyệt, thông báo, thống kê, AI, cài đặt và báo cáo. Sửa checklist để phân biệt giao diện mẫu với chức năng hoàn chỉnh; FullCalendar và Chart.js đã tích hợp nhưng dùng dữ liệu mẫu. Các chức năng/tables phát sinh từ UI cần được thống nhất và cập nhật đặc tả khi chốt thiết kế.
 - **2026-12-02:** Tạo `Docs/Task/Tai.md` (~58%: nền tảng DB/EF + auth + đặt/duyệt lịch + thông báo + middleware lỗi + ML.NET) và `Docs/Task/Khoa.md` (~42%: API danh mục/thống kê + toàn bộ MVC nối API thật + báo cáo/slide), chia theo cụm độc lập trên 2 nhánh `feat/tai-*` / `feat/khoa-*`.
-- **2026-12-02:** Rà soát toàn repo: Solution `SpaceBook.sln` có đúng 2 project `.NET 6` (`SpaceBook.API`, `SpaceBook.Web`); API nguyên template (`WeatherForecastController`, chưa EF/JWT/Repository/DTO/connection string); MVC đã cấu hình Session + HttpClient nhưng toàn bộ 12 Controllers chỉ `return View()` (riêng `AuthController` login giả `demo-token`); Views giao diện cơ bản hoàn chỉnh (Dashboard/Rooms/Requests/Calendar/Analytics/MyBookings/Entities/Search/Profile/Settings) với dữ liệu cứng; chưa có file SQL, Models, AppDbContext, JWT, Chart.js/FullCalendar thật. Cập nhật checklist phản ánh đúng hiện trạng, chuyển giai đoạn hiện tại sang Giai đoạn 3 (UI tĩnh).
+- **2026-12-02:** Rà soát toàn repo: Solution `SpaceBook.sln` có đúng 2 project `.NET 6` (`SpaceBook.API`, `SpaceBook.Web`); API nguyên template (`WeatherForecastController`, chưa EF/JWT/Repository/DTO/connection string); MVC đã cấu hình Session + HttpClient nhưng toàn bộ 12 Controllers chỉ `return View()` (riêng `AuthController` login giả `demo-token`); Views giao diện cơ bản hoàn chỉnh (Dashboard/Rooms/Requests/Calendar/Analytics/MyBookings/Entities/Search/Profile/Settings) với dữ liệu cứng; chưa có file SQL, Models, AppDbContext, JWT; Chart.js và FullCalendar dùng dữ liệu mẫu. Cập nhật checklist phản ánh đúng hiện trạng, chuyển giai đoạn hiện tại sang Giai đoạn 3 (UI tĩnh).
 - **2026-12-01:** Khởi tạo `PROGRESS.md`, `CLAUDE.md`, `.claude/skills/room-booking-dev/SKILL.md` và cập nhật `Function_Tech_LTW.txt` với lưu ý chức năng chỉ là đề xuất ban đầu.
 
 ---
