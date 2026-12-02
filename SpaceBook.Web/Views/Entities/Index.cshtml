@@ -1,66 +1,20 @@
 ﻿@{
     var type = ViewBag.Type as string;
-    
-    // Cấu hình cột cho từng loại danh mục
-    var columns = new List<string>();
-    var rows = new List<string[]>();
-    var singular = "";
-
-    if (type == "accounts")
-    {
-        singular = "tài khoản";
-        columns = new List<string> { "Mã người dùng", "Họ và tên", "Email", "Mã SV / NV", "Vai trò" };
-        rows = new List<string[]> {
-            new[] { "US001", "Nguyễn Văn An", "an.nguyen@university.edu.vn", "SV2021001", "Sinh viên" },
-            new[] { "US002", "Trần Thị Minh", "minh.tran@university.edu.vn", "GV0012", "Giảng viên" },
-            new[] { "US003", "Lê Văn Bình", "binh.le@university.edu.vn", "NV0008", "Nhân viên quản lý" },
-        };
-    }
-    else if (type == "buildings")
-    {
-        singular = "tòa nhà";
-        columns = new List<string> { "Mã tòa nhà", "Tên tòa nhà", "Địa chỉ", "Số tầng", "Tổng số phòng" };
-        rows = new List<string[]> {
-            new[] { "A", "Tòa A", "Khu giảng đường phía Đông", "5", "20" },
-            new[] { "B", "Tòa B", "Khu hội thảo trung tâm", "4", "16" },
-            new[] { "C", "Tòa C", "Khu thực hành phía Tây", "3", "12" },
-        };
-    }
-    else if (type == "types")
-    {
-        singular = "loại phòng";
-        columns = new List<string> { "Mã loại", "Tên loại phòng", "Mô tả" };
-        rows = new List<string[]> {
-            new[] { "LP01", "Phòng học", "Phòng học tiêu chuẩn" },
-            new[] { "LP02", "Phòng máy tính", "Thực hành công nghệ thông tin" },
-            new[] { "LP03", "Phòng hội thảo", "Hội thảo và sinh hoạt học thuật" },
-        };
-    }
-    else if (type == "equipment")
-    {
-        singular = "thiết bị";
-        columns = new List<string> { "Mã thiết bị", "Tên thiết bị", "Mô tả" };
-        rows = new List<string[]> {
-            new[] { "TB01", "Máy chiếu", "Sẵn sàng sử dụng" },
-            new[] { "TB02", "Máy tính", "Sẵn sàng sử dụng" },
-            new[] { "TB03", "Điều hòa", "Sẵn sàng sử dụng" },
-        };
-    }
+    dynamic data = ViewBag.Data;
+    var singular = type == "accounts" ? "tài khoản" : type == "buildings" ? "tòa nhà" : type == "types" ? "loại phòng" : "thiết bị";
 }
 
 <div class="sb-page-heading">
     <div>
         <h1>@ViewData["Title"]</h1>
-        <p>Quản lý thông tin @singular trong hệ thống SpaceBook.</p>
+        <p>Quản lý thông tin @singular trong hệ thống.</p>
     </div>
     <div class="sb-heading-actions">
-        <button class="btn-sb primary" onclick="openModal()">
-            <i class="bi bi-plus-lg"></i> Thêm @singular
-        </button>
+        <button class="btn-sb primary" onclick="openModal()"><i class="bi bi-plus-lg"></i> Thêm @singular</button>
     </div>
 </div>
 
-<!-- Thanh chuyển Tab giữa các danh mục -->
+<!-- Tabs -->
 <div style="display:flex; gap:10px; margin-bottom:20px;">
     <a href="/Entities/Index?type=accounts" class="btn-sb @(type == "accounts" ? "primary" : "")">Tài khoản</a>
     <a href="/Entities/Index?type=buildings" class="btn-sb @(type == "buildings" ? "primary" : "")">Tòa nhà</a>
@@ -69,65 +23,142 @@
 </div>
 
 <section class="sb-panel">
-    <!-- Filters -->
-    <div style="display:flex; align-items:center; gap:12px; padding:20px;">
-        <div style="position:relative; display:flex; align-items:center; flex:1; max-width:350px; color:#94a0b2;">
-            <i class="bi bi-search" style="position:absolute; left:12px;"></i>
-            <input placeholder="Tìm theo mã, tên..." style="padding-left:38px; width:100%;" />
-        </div>
-        <select style="width:auto; font-size:11px;">
-            <option>Tất cả trạng thái</option>
-            <option>Đang hoạt động</option>
-            <option>Tạm ngưng</option>
-        </select>
-    </div>
-
-    <!-- Table -->
     <div class="sb-table-scroll">
         <table class="sb-table">
             <thead>
                 <tr>
-                    @foreach(var col in columns) { <th>@col</th> }
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
+                    @if (type == "accounts")
+                    {
+                        <th>Họ tên</th>
+                        <th>Email</th>
+                        <th>Mã định danh</th>
+                        <th>Vai trò</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    }
+                    else if (type == "buildings")
+                    {
+                        <th>Ký hiệu</th>
+                        <th>Tên tòa nhà</th>
+                        <th>Địa chỉ</th>
+                        <th>Số tầng</th>
+                        <th>Thao tác</th>
+                    }
+                    else if (type == "types")
+                    {
+                        <th>Ký hiệu</th>
+                        <th>Tên loại</th>
+                        <th>Mô tả</th>
+                        <th>Thao tác</th>
+                    }
+                    else
+                    {
+                        <th>Ký hiệu</th>
+                        <th>Tên thiết bị</th>
+                        <th>Mô tả</th>
+                        <th>Thao tác</th>
+                    }
                 </tr>
             </thead>
             <tbody>
-                @foreach(var row in rows)
+                @if (data != null)
                 {
-                    <tr>
-                        @for(int i=0; i<row.Length; i++)
-                        {
-                            if (i == 1) { <td><strong>@row[i]</strong></td> }
-                            else { <td>@row[i]</td> }
-                        }
-                        <td><span class="sb-badge green">Đang hoạt động</span></td>
-                        <td>
-                            <div style="display:flex; gap:12px;">
-                                <button class="sb-text-link" onclick="openModal()">Chỉnh sửa</button>
-                                <button style="color:#d76565; font-size:10px;" onclick="showToast('Đã xóa @singular')">Xóa</button>
-                            </div>
-                        </td>
-                    </tr>
+                    foreach (var item in data)
+                    {
+                        <tr>
+                            @if (type == "accounts")
+                            {
+                                <td><strong>@item.TenND</strong></td>
+                                <td>@item.Email</td>
+                                <td>@item.MaDinhDanh</td>
+                                <td>@item.VaiTro</td>
+                                <td><span class="sb-badge @(item.TrangThai == "HoatDong" ? "green" : "red")">@item.TrangThai</span></td>
+                            }
+                            else if (type == "buildings")
+                            {
+                                <td>@item.KyHieu</td>
+                                <td><strong>@item.TenToa</strong></td>
+                                <td>@item.DiaChi</td>
+                                <td>@item.SoTang</td>
+                            }
+                            else if (type == "types")
+                            {
+                                <td>@item.KyHieu</td>
+                                <td><strong>@item.TenLoai</strong></td>
+                                <td>@item.MoTa</td>
+                            }
+                            else
+                            {
+                                <td>@item.KyHieu</td>
+                                <td><strong>@item.TenTB</strong></td>
+                                <td>@item.MoTa</td>
+                            }
+                            <td>
+                                <form method="post" asp-action="Delete" style="display:inline;">
+                                    <input type="hidden" name="type" value="@type" />
+                                    @if (type == "accounts")
+                                    {
+                                        <input type="hidden" name="id" value="@item.MaND" />
+                                    }
+                                    else if (type == "buildings")
+                                    {
+                                        <input type="hidden" name="id" value="@item.MaToa" />
+                                    }
+                                    else if (type == "types")
+                                    {
+                                        <input type="hidden" name="id" value="@item.MaLoai" />
+                                    }
+                                    else
+                                    {
+                                        <input type="hidden" name="id" value="@item.MaTB" />
+                                    }
+                                    <button type="submit" style="color:#d76565; font-size:10px;" onclick="return confirm('Bạn có chắc muốn xóa?')">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
     </div>
 </section>
 
-<!-- Modal Thêm/Sửa (Giao diện tĩnh) -->
+<!-- Modal Thêm -->
 <div class="sb-modal-overlay" id="entityModal" hidden onclick="if(event.target.id==='entityModal')closeModal()">
     <div class="sb-modal" onclick="event.stopPropagation()">
         <button class="sb-modal-close sb-icon-btn" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
         <h2>Thêm @singular mới</h2>
-        <form onsubmit="event.preventDefault(); closeModal(); showToast('Đã lưu thông tin @singular');">
-            @for(int i=0; i<columns.Count; i++)
+        <form method="post" asp-action="Create">
+            <input type="hidden" name="type" value="@type" />
+
+            @if (type == "accounts")
             {
-                <label class="sb-field">
-                    <span>@columns[i] *</span>
-                    <input type="text" required placeholder="Nhập @columns[i].ToLower()" />
-                </label>
+                <label class="sb-field"><span>Họ tên *</span><input name="TenND" required /></label>
+                <label class="sb-field"><span>Email *</span><input name="Email" type="email" required /></label>
+                <label class="sb-field"><span>Mã định danh</span><input name="MaDinhDanh" /></label>
+                <label class="sb-field"><span>Số điện thoại</span><input name="DienThoai" /></label>
+                <p style="font-size:10px;color:red;">* Mật khẩu mặc định là 123456</p>
             }
+            else if (type == "buildings")
+            {
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" required /></label>
+                <label class="sb-field"><span>Tên tòa nhà *</span><input name="TenToa" required /></label>
+                <label class="sb-field"><span>Địa chỉ</span><input name="DiaChi" /></label>
+                <label class="sb-field"><span>Số tầng</span><input name="SoTang" type="number" value="1" /></label>
+            }
+            else if (type == "types")
+            {
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" required /></label>
+                <label class="sb-field"><span>Tên loại *</span><input name="TenLoai" required /></label>
+                <label class="sb-field"><span>Mô tả</span><input name="MoTa" /></label>
+            }
+            else
+            {
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" required /></label>
+                <label class="sb-field"><span>Tên thiết bị *</span><input name="TenTB" required /></label>
+                <label class="sb-field"><span>Mô tả</span><input name="MoTa" /></label>
+            }
+
             <div class="sb-form-actions">
                 <button type="button" class="btn-sb" onclick="closeModal()">Hủy</button>
                 <button type="submit" class="btn-sb primary">Lưu thông tin</button>

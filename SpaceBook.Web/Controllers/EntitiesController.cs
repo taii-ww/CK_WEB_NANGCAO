@@ -1,23 +1,81 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using SpaceBook.Web.Helpers;
+using SpaceBook.Web.Models;
 
 namespace SpaceBook.Web.Controllers;
 
 public class EntitiesController : Controller
 {
-    // Dùng chung 1 Action, nhận diện trang qua tham số "type"
-    public IActionResult Index(string type = "accounts")
+    private readonly IHttpClientFactory _httpClientFactory;
+    public EntitiesController(IHttpClientFactory httpClientFactory) => _httpClientFactory = httpClientFactory;
+
+    public async Task<IActionResult> Index(string type = "accounts")
     {
         ViewBag.Type = type;
+        ViewData["Title"] = type switch { "accounts" => "Quản lý tài khoản", "buildings" => "Quản lý tòa nhà", "types" => "Quản lý loại phòng", "equipment" => "Quản lý thiết bị", _ => "Quản lý danh mục" };
 
-        // Tiêu đề theo từng danh mục
-        ViewData["Title"] = type switch
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+
+        try
         {
-            "accounts" => "Quản lý tài khoản",
-            "buildings" => "Quản lý tòa nhà",
-            "types" => "Quản lý loại phòng",
-            "equipment" => "Quản lý thiết bị",
-            _ => "Quản lý danh mục"
-        };
+            if (type == "buildings") ViewBag.Data = await client.GetFromJsonAsync<List<ToaNhaDto>>("api/catalog/toanha");
+            else if (type == "types") ViewBag.Data = await client.GetFromJsonAsync<List<LoaiPhongDto>>("api/catalog/loaiphong");
+            else if (type == "equipment") ViewBag.Data = await client.GetFromJsonAsync<List<ThietBiDto>>("api/catalog/thietbi");
+            else ViewBag.Data = await client.GetFromJsonAsync<List<NguoiDungDto>>("api/users");
+        }
+        catch
+        {
+            ViewBag.Data = null;
+            TempData["Error"] = "Không thể tải dữ liệu từ máy chủ API.";
+        }
+
         return View();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(string type, IFormCollection form)
+    {
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+
+        object payload = type switch
+        {
+            "buildings" => new { KyHieu = form["KyHieu"].ToString(), TenToa = form["TenToa"].ToString(), DiaChi = form["DiaChi"].ToString(), SoTang = int.Parse(form["SoTang"].ToString()), TrangThai = "HoatDong" },
+            "types" => new { KyHieu = form["KyHieu"].ToString(), TenLoai = form["TenLoai"].ToString(), MoTa = form["MoTa"].ToString(), TrangThai = "HoatDong" },
+            "equipment" => new { KyHieu = form["KyHieu"].ToString(), TenTB = form["TenTB"].ToString(), MoTa = form["MoTa"].ToString(), TrangThai = "HoatDong" },
+            _ => new { TenND = form["TenND"].ToString(), Email = form["Email"].ToString(), MatKhau = "123456", MaDinhDanh = form["MaDinhDanh"].ToString(), DienThoai = form["DienThoai"].ToString() }
+        };
+
+        var url = type switch { "buildings" => "api/catalog/toanha", "types" => "api/catalog/loaiphong", "equipment" => "api/catalog/thietbi", _ => "api/users" };
+        var res = await client.PostAsJsonAsync(url, payload);
+
+        if (!res.IsSuccessStatusCode)
+        {
+            var errorBody = await res.Content.ReadAsStringAsync();
+            TempData["Error"] = $"Thêm thất bại: {errorBody}";
+        }
+        else TempData["Success"] = "Thêm mới thành công!";
+
+        return RedirectToAction("Index", new { type });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Delete(string type, int id)
+    {
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+
+        var url = type switch { "buildings" => $"api/catalog/toanha/{id}", "types" => $"api/catalog/loaiphong/{id}", "equipment" => $"api/catalog/thietbi/{id}", _ => $"api/users/{id}" };
+        var res = await client.DeleteAsync(url);
+
+        if (!res.IsSuccessStatusCode)
+        {
+            var errorBody = await res.Content.ReadAsStringAsync();
+            TempData["Error"] = $"Xóa thất bại: {errorBody}";
+        }
+        else TempData["Success"] = "Xóa thành công!";
+
+        return RedirectToAction("Index", new { type });
     }
 }

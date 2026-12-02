@@ -189,7 +189,33 @@
             </header>
 
             <main class="sb-content">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="sb-toast" style="position:relative; bottom:auto; right:auto; margin-bottom:20px; display:flex;">
+                        <span><i class="bi bi-check-lg"></i></span>
+                        <span>@TempData["Success"]</span>
+                        <button type="button" class="sb-icon-btn" onclick="this.parentElement.style.display='none'"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="sb-toast" style="position:relative; bottom:auto; right:auto; margin-bottom:20px; display:flex; background:#fff2f2; color:#d66b6b; border:1px solid #f8dddd;">
+                        <span style="background:#d66b6b;"><i class="bi bi-x-lg"></i></span>
+                        <span>@TempData["Error"]</span>
+                        <button type="button" class="sb-icon-btn" onclick="this.parentElement.style.display='none'" style="color:#d66b6b;"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                }
+
                 @RenderBody()
+                <footer class="sb-footer">
+                    <span>© 2024 SpaceBook. Hệ thống quản lý và đặt phòng học.</span>
+                    <span>
+                        <i></i> Hệ thống hoạt động ổn định
+                        <span class="sb-footer-divider">|</span>
+                        <button type="button" onclick="showHelpModal()">Trợ giúp & hỗ trợ</button>
+                    </span>
+                </footer>
+            </main>
                 <footer class="sb-footer">
                     <span>© 2024 SpaceBook. Hệ thống quản lý và đặt phòng học.</span>
                     <span>
