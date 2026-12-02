@@ -1,0 +1,168 @@
+﻿@{
+    ViewData["Title"] = "Lịch sử dụng phòng";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Lịch sử dụng phòng</h1>
+        <p>Theo dõi lịch đặt và tình trạng sử dụng các phòng học.</p>
+    </div>
+</div>
+
+<section class="sb-panel" style="padding: 0;">
+    <!-- Toolbar -->
+    <div style="display:flex; align-items:center; gap:14px; padding:18px 20px; border-bottom:1px solid #edf0f5; flex-wrap:wrap;">
+        <div style="display:flex; gap:4px;" id="calendar-buttons">
+            <button class="btn-sb" id="btn-prev">‹</button>
+            <button class="btn-sb" id="btn-today">Hôm nay</button>
+            <button class="btn-sb" id="btn-next">›</button>
+        </div>
+        <h2 style="margin:0; font-size:14px; flex:1;" id="calendar-title">Tháng 10, 2024</h2>
+
+        <select style="width:auto; font-size:10px; padding:7px 9px;">
+            <option>Tất cả tòa nhà</option>
+            <option>Tòa A</option>
+            <option>Tòa B</option>
+        </select>
+
+        <div style="display:flex; background:#f2f5fa; border-radius:6px; padding:3px;">
+            <button class="btn-sb" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('dayGridDay')">Ngày</button>
+            <button class="btn-sb" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('timeGridWeek')">Tuần</button>
+            <button class="btn-sb primary" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('dayGridMonth')">Tháng</button>
+        </div>
+    </div>
+
+    <!-- Vùng chứa FullCalendar -->
+    <div style="padding: 20px;">
+        <div id="calendar"></div>
+    </div>
+</section>
+
+@section Styles {
+    <style>
+        /* Custom lại màu sắc FullCalendar cho giống Figma */
+        .fc-theme-standard td, .fc-theme-standard th {
+            border-color: #edf0f5;
+        }
+
+        .fc-col-header-cell {
+            background: #fafbfd;
+            padding: 8px 0;
+        }
+
+        .fc-col-header-cell-cushion {
+            font-size: 11px;
+            color: #8a96a8;
+            font-weight: 500;
+            text-decoration: none;
+        }
+
+        .fc-daygrid-day-number {
+            font-size: 12px;
+            color: #4a5971;
+            font-weight: 600;
+            text-decoration: none;
+            padding: 8px;
+        }
+
+        .fc-day-today {
+            background: #f8fafc !important;
+        }
+
+        /* Style cho các Event (Thẻ đặt phòng) */
+        .fc-event {
+            border-radius: 5px;
+            padding: 4px 6px;
+            font-size: 10px;
+            cursor: pointer;
+            border: none;
+        }
+
+        .fc-event-title {
+            font-weight: 600;
+        }
+
+        .fc-event-time {
+            font-size: 9px;
+            opacity: 0.8;
+        }
+
+        /* Màu trạng thái */
+        .ev-approved {
+            background-color: #edf3ff;
+            color: #3b6bc7;
+            border-left: 3px solid #4c7de8 !important;
+        }
+
+        .ev-pending {
+            background-color: #fff8ea;
+            color: #b6812a;
+            border-left: 3px solid #e9a23b !important;
+        }
+
+        .ev-rejected {
+            background-color: #fff2f2;
+            color: #d66b6b;
+            border-left: 3px solid #dc4c4c !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <!-- Nhúng FullCalendar qua CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var calendarEl = document.getElementById('calendar');
+
+            // Dữ liệu mẫu (Sau này sẽ gọi từ API)
+            var events = [
+                { title: 'A101 - Học nhóm Web', start: '2024-10-24T08:00:00', end: '2024-10-24T10:00:00', className: 'ev-approved', extendedProps: { room: 'A101', name: 'Nguyễn Văn An' } },
+                { title: 'B101 - Hội thảo NCKH', start: '2024-10-24T09:00:00', end: '2024-10-24T11:30:00', className: 'ev-pending', extendedProps: { room: 'B101', name: 'Trần Thị Minh' } },
+                { title: 'A201 - Thực hành CSDL', start: '2024-10-25T13:00:00', end: '2024-10-25T15:00:00', className: 'ev-approved', extendedProps: { room: 'A201', name: 'Lê Hoàng Nam' } },
+                { title: 'C301 - Sinh hoạt CLB', start: '2024-10-26T14:00:00', end: '2024-10-26T16:00:00', className: 'ev-rejected', extendedProps: { room: 'C301', name: 'Phạm Thị Hà' } }
+            ];
+
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth', // Mặc định hiển thị Tháng
+                initialDate: '2024-10-24',
+                headerToolbar: false, // Tắt toolbar mặc định vì đã tự làm ở trên
+                events: events,
+                height: 'auto',
+                eventClick: function (info) {
+                    alert('Chi tiết lịch đặt:\n' + info.event.title + '\nNgười đặt: ' + info.event.extendedProps.name);
+                }
+            });
+
+            calendar.render();
+
+            // Xử lý nút chuyển đổi tháng/tuần/ngày
+            window.changeView = function (viewName) {
+                calendar.changeView(viewName);
+                // Cập nhật lại giao diện nút bấm (giả lập active)
+                document.querySelectorAll('#calendar-buttons ~ div button').forEach(b => b.classList.remove('primary'));
+                event.target.classList.add('primary');
+            };
+
+            // Xử lý nút điều hướng
+            document.getElementById('btn-prev').addEventListener('click', function () {
+                calendar.prev();
+                updateTitle();
+            });
+            document.getElementById('btn-next').addEventListener('click', function () {
+                calendar.next();
+                updateTitle();
+            });
+            document.getElementById('btn-today').addEventListener('click', function () {
+                calendar.today();
+                updateTitle();
+            });
+
+            function updateTitle() {
+                document.getElementById('calendar-title').innerText = calendar.view.title;
+            }
+            updateTitle();
+        });
+    </script>
+}

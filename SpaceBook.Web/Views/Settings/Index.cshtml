@@ -1,0 +1,26 @@
+﻿@{
+    ViewData["Title"] = "Cài đặt hệ thống";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Cài đặt hệ thống</h1>
+        <p>Thiết lập quy định đặt phòng và thông báo.</p>
+    </div>
+</div>
+
+<form class="sb-panel" style="padding:25px; max-width:900px;" onsubmit="event.preventDefault(); showToast('Đã lưu cài đặt mẫu');">
+    <h2 style="margin-top:0;">Quy định đặt phòng</h2>
+    <div class="sb-form-grid">
+        <label class="sb-field"><span>Thời gian đặt trước tối đa (ngày)</span><input type="number" value="30" min="1" /></label>
+        <label class="sb-field"><span>Thời gian hủy trước giờ sử dụng (giờ)</span><input type="number" value="2" min="1" /></label>
+        <label class="sb-field"><span>Giờ mở cửa</span><input type="time" value="07:00" /></label>
+        <label class="sb-field"><span>Giờ đóng cửa</span><input type="time" value="21:00" /></label>
+    </div>
+    <label style="display:flex; gap:7px; align-items:center; font-size:11px; color:#7f8ba1; margin-top:20px;">
+        <input type="checkbox" checked /> Gửi thông báo khi có kết quả xét duyệt
+    </label>
+    <div class="sb-form-actions">
+        <button type="submit" class="btn-sb primary">Lưu cài đặt</button>
+    </div>
+</form>

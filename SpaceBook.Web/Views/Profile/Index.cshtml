@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "Thông tin cá nhân";
+
+    // Lấy dữ liệu từ Session (nếu chưa đăng nhập thì để mặc định)
+    var fullName = Context.Session.GetString("FullName") ?? "Nguyễn Văn An";
+    var role = Context.Session.GetString("Role") ?? "user";
+
+    var roleLabel = role == "admin" ? "Quản trị viên"
+                  : role == "manager" ? "Nhân viên quản lý" : "Sinh viên";
+
+    var initials = string.Join("", fullName.Split(' ').TakeLast(2).Select(x => x[0]));
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Thông tin cá nhân</h1>
+        <p>Quản lý thông tin tài khoản của bạn.</p>
+    </div>
+</div>
+
+<form class="sb-panel" style="padding:25px; max-width:900px;" onsubmit="event.preventDefault(); showToast('Đã cập nhật thông tin cá nhân');">
+
+    <!-- Banner Profile -->
+    <div style="display:flex; align-items:center; gap:16px; background:#f8fafc; border:1px solid #edf0f5; border-radius:10px; padding:20px; margin-bottom:25px;">
+        <span class="sb-avatar" style="width:54px; height:54px; font-size:15px; border-width:4px;">@initials</span>
+        <div>
+            <h2 style="font-size:15px; margin:0;">@fullName</h2>
+            <p style="font-size:11px; color:#8a96a9; margin:4px 0 0;">@roleLabel</p>
+        </div>
+        <span class="sb-badge green" style="margin-left:auto;">Đang hoạt động</span>
+    </div>
+
+    <!-- Form thông tin -->
+    <div class="sb-form-grid">
+        <label class="sb-field">
+            <span>Họ và tên</span>
+            <input type="text" required value="@fullName" />
+        </label>
+        <label class="sb-field">
+            <span>Email</span>
+            <input type="email" required value="user@university.edu.vn" />
+        </label>
+        <label class="sb-field">
+            <span>Mã sinh viên / nhân viên</span>
+            <input type="text" disabled value="@(role == "user" ? "SV2021001" : "NV0008")" />
+        </label>
+        <label class="sb-field">
+            <span>Số điện thoại</span>
+            <input type="tel" value="0912 345 678" />
+        </label>
+    </div>
+
+    <div class="sb-form-actions">
+        <button type="submit" class="btn-sb primary">Lưu thay đổi</button>
+    </div>
+</form>

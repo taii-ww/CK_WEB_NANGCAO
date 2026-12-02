@@ -1,0 +1,98 @@
+﻿@{
+    ViewData["Title"] = "Lịch sử xét duyệt";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Lịch sử xét duyệt</h1>
+        <p>Theo dõi nhật ký phê duyệt và từ chối các yêu cầu đặt phòng.</p>
+    </div>
+    <div class="sb-heading-actions">
+        <button class="btn-sb" onclick="showToast('Đã xuất lịch sử xét duyệt')">
+            <i class="bi bi-download"></i> Xuất dữ liệu
+        </button>
+    </div>
+</div>
+
+<section class="sb-panel">
+    <!-- Filters -->
+    <div style="display:flex; align-items:center; gap:12px; padding:20px;">
+        <div style="position:relative; display:flex; align-items:center; flex:1; max-width:350px; color:#94a0b2;">
+            <i class="bi bi-search" style="position:absolute; left:12px;"></i>
+            <input placeholder="Tìm theo mã yêu cầu, người xử lý..." style="padding-left:38px; width:100%;" />
+        </div>
+        <select style="width:auto; font-size:11px;">
+            <option>Tất cả hành động</option>
+            <option>Phê duyệt</option>
+            <option>Từ chối</option>
+        </select>
+        <input type="date" style="width:auto;" />
+        <button class="btn-sb"><i class="bi bi-filter"></i> Bộ lọc</button>
+    </div>
+
+    <!-- Table -->
+    <div class="sb-table-scroll">
+        <table class="sb-table">
+            <thead>
+                <tr>
+                    <th>Mã Log</th>
+                    <th>Mã yêu cầu</th>
+                    <th>Người xử lý</th>
+                    <th>Hành động</th>
+                    <th>Thời gian duyệt</th>
+                    <th>Ghi chú / Lý do</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var logs = new[] {
+                new { LogId = "LOG001", ReqId = "BK-2024-0126", Admin = "Lê Văn Bình", Role = "Quản lý", Action = "Phê duyệt", Time = "24/10/2024 10:15", Note = "Đã kiểm tra phòng trống." },
+                new { LogId = "LOG002", ReqId = "BK-2024-0124", Admin = "Lê Văn Bình", Role = "Quản lý", Action = "Từ chối", Time = "24/10/2024 09:30", Note = "Trùng lịch hội thảo của khoa." },
+                new { LogId = "LOG003", ReqId = "BK-2024-0121", Admin = "Phạm Quốc Huy", Role = "Admin", Action = "Phê duyệt", Time = "23/10/2024 14:00", Note = "" }
+                        };
+                }
+                @foreach (var log in logs)
+                {
+                    var isApprove = log.Action == "Phê duyệt";
+                    var badge = isApprove ? "green" : "red";
+                    var icon = isApprove ? "check-circle" : "x-circle";
+
+                    <tr>
+                        <td style="color:#8a96a8;">@log.LogId</td>
+                        <td><a href="/Requests/Detail" class="sb-text-link">#@log.ReqId.Replace("BK-2024-", "BK")</a></td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:9px;">
+                                <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@log.Admin.Substring(0, 2)</span>
+                                <div><strong>@log.Admin</strong><small>@log.Role</small></div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="sb-badge @badge"><i class="bi bi-@icon" style="margin-right:3px;"></i>@log.Action</span>
+                        </td>
+                        <td>@log.Time</td>
+                        <td style="color:#8a96a8; max-width:200px; white-space:normal;">
+                            @if (string.IsNullOrEmpty(log.Note))
+                            {
+                                <span>—</span>
+                            }
+                            else
+                            {
+                                @log.Note
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #edf0f5; padding:16px 20px; font-size:10px; color:#8b98aa;">
+        <span>Hiển thị 1–3 trong 3 bản ghi</span>
+        <div style="display:flex; gap:5px;">
+            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center;">‹</button>
+            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; background:#edf3ff; border-color:#d6e3ff; color:#2563eb;">1</button>
+            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center;">›</button>
+        </div>
+    </div>
+</section>

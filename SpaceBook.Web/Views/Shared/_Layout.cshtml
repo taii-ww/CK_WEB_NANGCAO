@@ -9,32 +9,32 @@
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
     // Menu theo role — port từ navs[role] trong App.tsx
-    var navs = new Dictionary<string, (string id, string label, string icon)[]>
+    var navs = new Dictionary<string, (string id, string label, string icon, string action)[]>
             {
                 ["manager"] = new[] {
-            ("Dashboard", "Tổng quan", "grid"),
-            ("Rooms", "Quản lý phòng", "door"),
-            ("Requests", "Yêu cầu đặt phòng", "file"),
-            ("Calendar", "Lịch sử dụng phòng", "calendar"),
-            ("History", "Lịch sử xét duyệt", "history"),
+            ("Dashboard", "Tổng quan", "grid", "Index"),
+            ("Rooms", "Quản lý phòng", "door", "Index"),
+            ("Requests", "Yêu cầu đặt phòng", "file", "Index"),
+            ("Calendar", "Lịch sử dụng phòng", "calendar", "Index"),
+            ("Requests", "Lịch sử xét duyệt", "history", "History"), // Chỉ định Action là History
         },
                 ["user"] = new[] {
-            ("Dashboard", "Tổng quan", "grid"),
-            ("Search", "Tìm kiếm phòng", "search"),
-            ("Bookings", "Lịch đặt phòng của tôi", "calendar"),
-            ("History", "Lịch sử đặt phòng", "history"),
+            ("Dashboard", "Tổng quan", "grid", "Index"),
+            ("Search", "Tìm kiếm phòng", "search", "Index"),
+            ("MyBookings", "Lịch đặt phòng của tôi", "calendar", "Index"),
+            ("MyBookings", "Lịch sử đặt phòng", "history", "History"),
         },
                 ["admin"] = new[] {
-            ("Dashboard", "Tổng quan hệ thống", "grid"),
-            ("Accounts", "Quản lý tài khoản", "users"),
-            ("Rooms", "Quản lý phòng học", "door"),
-            ("Buildings", "Quản lý tòa nhà", "building"),
-            ("Types", "Quản lý loại phòng", "book"),
-            ("Equipment", "Quản lý thiết bị", "monitor"),
-            ("Requests", "Quản lý đặt phòng", "calendar"),
-            ("Analytics", "Báo cáo thống kê", "chart"),
-            ("AIForecast", "Dự báo kín phòng", "chart"),
-            ("Settings", "Cài đặt hệ thống", "settings"),
+            ("Dashboard", "Tổng quan hệ thống", "grid", "Index"),
+            ("Entities", "Quản lý tài khoản", "users", "Index"),
+            ("Rooms", "Quản lý phòng học", "door", "Index"),
+            ("Entities", "Quản lý tòa nhà", "building", "Index"),
+            ("Entities", "Quản lý loại phòng", "book", "Index"),
+            ("Entities", "Quản lý thiết bị", "monitor", "Index"),
+            ("Requests", "Quản lý đặt phòng", "calendar", "Index"),
+            ("Analytics", "Báo cáo thống kê", "chart", "Index"),
+            ("AIForecast", "Dự báo kín phòng", "chart", "Index"),
+            ("Settings", "Cài đặt hệ thống", "settings", "Index"),
         }
             };
     var menu = navs.GetValueOrDefault(role) ?? navs["user"];
@@ -75,16 +75,19 @@
             <nav class="sb-nav">
                 @foreach (var item in menu)
                 {
-                    var isActive = currentController == item.id;
+                    // Check active dựa trên cả Controller và Action
+                    var isActive = currentController == item.id && currentAction == item.action;
+
                     <a class="sb-nav-item @(isActive ? "active" : "")"
-                       asp-controller="@item.id" asp-action="Index">
+                       asp-controller="@item.id" asp-action="@item.action">
+                        <!-- Sử dụng item.action ở đây -->
                         <i class="bi bi-@IconClass(item.icon)"></i>
                         <span>@item.label</span>
-                        @if (item.id == "Requests")
+                        @if (item.id == "Requests" && item.action == "Index")
                         {
                             <b>12</b>
                         }
-                        @if (isActive && item.id != "Requests")
+                        @if (isActive && !(item.id == "Requests" && item.action == "Index"))
                         {
                             <span class="sb-active-dot"></span>
                         }
