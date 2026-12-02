@@ -3,21 +3,21 @@
 - **Tài liệu đặc tả gốc:** `Docs/Function_Tech_LTW.txt` *(Lưu ý: danh sách chức năng ở Phần 3 là đề xuất ban đầu, có thể điều chỉnh linh hoạt trong quá trình làm)*
 - **Cập nhật lần cuối:** 2026-12-02 (rà soát thực tế source code)
 - **Giai đoạn hiện tại:** Giai đoạn 3 - Giao diện (khung UI tĩnh, chưa nối backend)
-- **Đang thực hiện:** Backend Web API vẫn là template trắng; cần dựng CSDL + EF Core + JWT + nghiệp vụ đặt/duyệt lịch
-- **Bước tiếp theo:** Tài và Khoa thống nhất quyền, hợp đồng API và thiết kế CSDL theo UI; Tài chuẩn bị script SQL, EF Core và nền tảng chung, Khoa phát triển song song các cụm được phân công theo contract.
+- **Đang thực hiện:** TASK-01 hoàn thành phần thiết kế CSDL và nền tảng API; nghiệp vụ xác thực và phân quyền chưa triển khai.
+- **Bước tiếp theo:** Thực hiện TASK-02 xác thực JWT và hồ sơ; xác định quyền Manager trong quá trình triển khai và kiểm thử các constraint còn lại.
 
 ---
 
 ## Checklist theo 5 giai đoạn (bám sát Phần 7 — có thể thêm/bớt theo thay đổi chức năng)
 
 ### Giai đoạn 1: Nền tảng
-- [ ] Thiết kế ERD & chạy script tạo CSDL `dbQUANLYPHONG` (7 bảng + index + check constraint) — **chưa có file .sql nào trong repo**
-- [ ] Chèn dữ liệu mẫu (1 Admin, GV, SV, ~10 phòng, thiết bị, lịch mẫu) — **chưa có**
+- [x] Thiết kế ERD & chạy script tạo CSDL `dbQUANLYPHONG` — **đã tạo 10 bảng, index và check constraint trên SQL Server local; ERD Mermaid và script trong Docs**.
+- [x] Chèn dữ liệu mẫu — **4 tài khoản demo (Admin/Manager/GV/SV), 10 phòng, thiết bị và 2 lịch; seed chạy lại không nhân đôi**.
 - [x] Tạo Solution gồm 2 project `.NET 6`: Web API & MVC — **thực tế: `SpaceBook.sln` = `SpaceBook.API` + `SpaceBook.Web`, `net6.0`**
-- [ ] Cài đủ gói NuGet `6.0.x` cho API & MVC — **mới chỉ có `Swashbuckle.AspNetCore 6.5.0` ở API; thiếu EF Core, Tools, JwtBearer, BCrypt, ML**
-- [ ] Chạy `Scaffold-DbContext` tạo `Models/` và `AppDbContext` — **chưa có thư mục `Models/`, chưa có `AppDbContext`**
-- [ ] Xây dựng `IRepository<T>`, `Repository<T>` và đăng ký DI trong `Program.cs` — **chưa có**
-- [ ] Chạy thử Swagger thành công — **API mới chỉ có `WeatherForecastController` mẫu**
+- [ ] Cài đủ gói NuGet cho các giai đoạn — **đã cài EF Core SQL Server/Design/Tools 6.0.36; JWT, BCrypt và ML chưa cài vào API**.
+- [x] Chạy scaffold tạo `Models/` và `AppDbContext` — **10 bảng từ SQL Server, không ghi chuỗi kết nối vào code**.
+- [x] Xây dựng `IRepository<T>`, `Repository<T>` và đăng ký DI trong `Program.cs`.
+- [x] Chạy thử Swagger thành công — **HTTP 200; hiện chỉ có `WeatherForecastController` mẫu, chưa có endpoint nghiệp vụ**.
 
 ### Giai đoạn 2: Lõi nghiệp vụ (Web API)
 - [ ] Cấu hình JWT Bearer + `BCrypt.Net-Next` (Đăng ký, Đăng nhập, Đổi mật khẩu) — **chưa có**
@@ -47,7 +47,7 @@
 - [ ] Giao diện bảng/biểu đồ dự báo tuần tới cho Admin — **chưa có**
 
 ### Giai đoạn 5: Hoàn thiện & Báo cáo
-- [ ] Middleware xử lý ngoại lệ toàn cục (trả JSON lỗi chuẩn) + `try-catch-finally` — **chưa có**
+- [ ] Middleware xử lý ngoại lệ toàn cục (trả JSON lỗi chuẩn) + `try-catch-finally` — **đã thêm middleware JSON và logging; chưa kiểm thử đầy đủ các luồng lỗi nghiệp vụ**.
 - [ ] Kiểm thử toàn bộ endpoint bằng Postman — **chưa có endpoint nghiệp vụ để test**
 - [ ] Viết báo cáo (Tên đề tài, Use case tổng quát & phân rã, ERD, Phát triển API/MVC/ML) — **chỉ có đặc tả trong `Docs/`**
 - [ ] Chuẩn bị kịch bản & tài khoản demo — **hiện demo bằng role giả trong Session (`admin/user/manager`), chưa có tài khoản DB thật**
@@ -62,6 +62,8 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-02:** Theo yêu cầu, chốt thiết kế CSDL đã triển khai mà không chờ thống nhất; đánh dấu hoàn thành mục ERD/script, bỏ yêu cầu bàn giao riêng. Hướng dẫn và thiết kế tiếp tục lưu trong `Docs`; API nghiệp vụ và phân quyền chưa được triển khai.
+- **2026-12-02:** TASK-01: thêm `Docs/TASK-01-schema.sql`, `TASK-01-seed.sql`, `TASK-01-ERD.mmd`, `TASK-01-schema.md`; bổ sung schema 10 bảng vào đặc tả; tạo CSDL local và seed, scaffold `SpaceBook.API/Models`, thêm EF Core 6.0.36, repository và middleware, cấu hình DI/kết nối. Build solution thành công, Swagger HTTP 200, EF đọc 10 phòng; seed chạy lại không nhân đôi. Thiết kế/quyền và contract chưa được nhóm thống nhất, chưa render ảnh ERD.
 - **2026-12-02:** Rà soát tĩnh các Razor view và JS, phân công lại `Docs/Task/Tai.md` và `Docs/Task/Khoa.md` theo tương tác UI và cụm API–MVC; Tài nhận nền tảng, tài khoản, phòng và đặt lịch; Khoa nhận xét duyệt, thông báo, thống kê, AI, cài đặt và báo cáo. Sửa checklist để phân biệt giao diện mẫu với chức năng hoàn chỉnh; FullCalendar và Chart.js đã tích hợp nhưng dùng dữ liệu mẫu. Các chức năng/tables phát sinh từ UI cần được thống nhất và cập nhật đặc tả khi chốt thiết kế.
 - **2026-12-02:** Tạo `Docs/Task/Tai.md` (~58%: nền tảng DB/EF + auth + đặt/duyệt lịch + thông báo + middleware lỗi + ML.NET) và `Docs/Task/Khoa.md` (~42%: API danh mục/thống kê + toàn bộ MVC nối API thật + báo cáo/slide), chia theo cụm độc lập trên 2 nhánh `feat/tai-*` / `feat/khoa-*`.
 - **2026-12-02:** Rà soát toàn repo: Solution `SpaceBook.sln` có đúng 2 project `.NET 6` (`SpaceBook.API`, `SpaceBook.Web`); API nguyên template (`WeatherForecastController`, chưa EF/JWT/Repository/DTO/connection string); MVC đã cấu hình Session + HttpClient nhưng toàn bộ 12 Controllers chỉ `return View()` (riêng `AuthController` login giả `demo-token`); Views giao diện cơ bản hoàn chỉnh (Dashboard/Rooms/Requests/Calendar/Analytics/MyBookings/Entities/Search/Profile/Settings) với dữ liệu cứng; chưa có file SQL, Models, AppDbContext, JWT; Chart.js và FullCalendar dùng dữ liệu mẫu. Cập nhật checklist phản ánh đúng hiện trạng, chuyển giai đoạn hiện tại sang Giai đoạn 3 (UI tĩnh).
@@ -73,5 +75,5 @@
 - `Function_Tech_LTW.txt` nằm ở `Docs/Function_Tech_LTW.txt`, không nằm ở root — đọc đúng đường dẫn này.
 - `SpaceBook.Web/Program.cs` đã đúng thứ tự `UseSession()` trước `MapControllerRoute`, route mặc định `{controller=Auth}/{action=Login}`.
 - `AuthController` hiện bỏ `IHttpClientFactory`, login giả lập theo `role` → khi làm JWT thật phải viết lại hoàn toàn action này.
-- API `appsettings.json` chưa có connection string / JWT key — chưa làm bước 5 của Phần 5 trong đặc tả.
-- Toàn bộ gói EF Core 6.0.x / JwtBearer / BCrypt / ML.NET đều chưa cài — tuyệt đối cài bản `6.0.x`, không lấy 7.x/8.x.
+- API `appsettings.json` có connection string local Windows Authentication; JWT key và cấu hình xác thực chưa có. Tài khoản seed và mật khẩu demo công khai chỉ dùng local.
+- EF Core SQL Server/Design/Tools 6.0.36 đã cài; JwtBearer, BCrypt và ML.NET chưa được thêm vào API. Tuân thủ quy định phiên bản gói trong `CLAUDE.md`.

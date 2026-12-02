@@ -1,0 +1,65 @@
+erDiagram
+    tbTOANHA ||--o{ tbPHONG : contains
+    tbLOAIPHONG ||--o{ tbPHONG : classifies
+    tbPHONG ||--o{ tbPHONG_THIETBI : has
+    tbTHIETBI ||--o{ tbPHONG_THIETBI : assigned
+    tbPHONG ||--o{ tbLICHDAT : booked
+    tbNGUOIDUNG ||--o{ tbLICHDAT : creates
+    tbLICHDAT ||--o{ tbLICHSUDUYET : reviewed
+    tbNGUOIDUNG ||--o{ tbLICHSUDUYET : reviewer
+    tbNGUOIDUNG ||--o{ tbTHONGBAO : receives
+    tbLICHDAT o|--o{ tbTHONGBAO : relates
+    tbNGUOIDUNG {
+        int MaND PK
+        string Email UK
+        string MatKhauHash
+        string VaiTro
+        string TrangThai
+    }
+    tbTOANHA {
+        int MaToa PK
+        string KyHieu UK
+    }
+    tbLOAIPHONG {
+        int MaLoai PK
+        string KyHieu UK
+    }
+    tbPHONG {
+        int MaPhong PK
+        int MaToa FK
+        int MaLoai FK
+        string KyHieu UK
+        int SucChua
+    }
+    tbTHIETBI {
+        int MaTB PK
+        string KyHieu UK
+    }
+    tbPHONG_THIETBI {
+        int MaPhong PK,FK
+        int MaTB PK,FK
+        int SoLuong
+    }
+    tbLICHDAT {
+        int MaLich PK
+        int MaPhong FK
+        int MaND FK
+        datetime ThoiGianBatDau
+        datetime ThoiGianKetThuc
+        string TrangThai
+    }
+    tbLICHSUDUYET {
+        int MaLog PK
+        int MaLich FK
+        int MaAdmin FK
+    }
+    tbTHONGBAO {
+        int MaTB PK
+        int MaND FK
+        int MaLich FK
+    }
+    tbCAIDAT {
+        int MaCaiDat PK
+        int SoNgayDatTruocToiDa
+        int SoGioHuyTruoc
+    }

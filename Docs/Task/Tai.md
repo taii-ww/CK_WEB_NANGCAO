@@ -8,15 +8,15 @@
 - Lấy các trang `SpaceBook.Web/Views` hiện có làm nguồn chính cho chức năng. Các nút/form có sẵn nhưng đang dùng dữ liệu mẫu hoặc toast là **đầu việc chưa hoàn thành**, không mặc nhiên coi đã chạy thật.
 - Tài phụ trách khung chung: schema, scaffold, đăng ký DI/JWT, cấu hình session/HttpClient và layout. Khoa làm controller, DTO, view riêng của cụm mình; thống nhất hợp đồng endpoint/DTO trước, có thể làm với dữ liệu giả cục bộ trong lúc chờ nền tảng. Tài cung cấp nhánh nền tảng sớm để cả hai đồng bộ; hẹn tích hợp định kỳ, tránh cùng sửa `Program.cs`, `AppDbContext`, `site.css`, layout và schema.
 - Thống nhất role và quyền thực tế, bao gồm ánh xạ `admin/manager/user` đang hiện trên UI sang các quyền API; không dùng menu hay role do client gửi làm căn cứ phân quyền. API lấy mã người dùng từ claim JWT; MVC gọi API qua `IHttpClientFactory`, JWT giữ trong Session phía server.
-- Thống nhất mã trạng thái, DTO, cách phân trang/lọc và JSON lỗi; không đưa bí mật JWT hay mật khẩu thật vào Git. Các bổ sung theo UI như tòa nhà, loại phòng, điện thoại, cài đặt cần thống nhất thiết kế CSDL trước khi tạo/scaffold; không xem schema 7 bảng đề xuất là đã triển khai.
+- Xác định mã trạng thái, DTO, cách phân trang/lọc và JSON lỗi khi triển khai; không đưa bí mật JWT hay mật khẩu thật vào Git. Schema 10 bảng hiện tại đã bao gồm tòa nhà, loại phòng, điện thoại và cài đặt; thay đổi sau này cần cập nhật script và tài liệu.
 - Cả hai test trên nhánh riêng và bàn giao contract; các chức năng chạm cùng dữ liệu lịch, phòng hoặc thông báo cần phối hợp tích hợp. Không tự ý coi các quy tắc chưa rõ trên UI là quyết định nghiệp vụ đã chốt.
 
 ## TASK-01 — Nền tảng CSDL và API
-- [ ] Thiết kế ERD và script SQL Server `dbQUANLYPHONG`: bảng theo đặc tả, bổ sung/cập nhật các thực thể, cột cần thiết sau khi đối chiếu danh mục tòa nhà, loại phòng, tài khoản, thiết bị, cài đặt và các form hiện có; thống nhất với Khoa trước khi chốt.
-- [ ] Tạo khóa, quan hệ, index kiểm tra trùng lịch, ràng buộc thời gian; dữ liệu mẫu phòng, thiết bị, lịch và tài khoản theo vai trò, mật khẩu băm; ghi cách tạo CSDL và chạy seed.
-- [ ] Cài các gói tương thích .NET 6 theo quy định dự án; scaffold Models/`AppDbContext`, cấu hình kết nối không lộ bí mật, repository async, DI, Swagger và xử lý lỗi JSON toàn cục.
-- [ ] Bàn giao schema, hướng dẫn chạy và hợp đồng dữ liệu cho Khoa; đồng bộ tài liệu thiết kế khi chốt thay đổi so với đề xuất.
-- **Hoàn thành khi:** tạo CSDL và seed từ đầu thành công, build/API Swagger chạy, đọc được dữ liệu thật; Khoa có thể phát triển trên nền tảng và contract đã thống nhất.
+- [x] Thiết kế ERD và script SQL Server `dbQUANLYPHONG`: bảng theo đặc tả, bổ sung thực thể và cột theo danh mục tòa nhà, loại phòng, tài khoản, thiết bị, cài đặt và các form hiện có. Thiết kế và script nằm trong `Docs/TASK-01-*`.
+- [x] Tạo khóa, quan hệ, index kiểm tra trùng lịch, ràng buộc thời gian; dữ liệu mẫu phòng, thiết bị, lịch và tài khoản theo vai trò, mật khẩu băm; ghi cách tạo CSDL và chạy seed.
+- [x] Cài các gói EF Core 6 cần cho nền tảng; scaffold Models/`AppDbContext`, cấu hình kết nối không lộ bí mật, repository async, DI, Swagger và xử lý lỗi JSON toàn cục.
+- [x] Ghi schema, hướng dẫn chạy trong `Docs/TASK-01-schema.md` và đồng bộ thay đổi CSDL vào đặc tả; không yêu cầu bước bàn giao riêng. Hợp đồng endpoint nghiệp vụ được xác định khi triển khai các task tương ứng.
+- **Hoàn thành khi:** tạo CSDL và seed từ đầu thành công, build/API Swagger chạy và đọc được dữ liệu thật.
 
 ## TASK-02 — Đăng nhập, phân quyền và hồ sơ cá nhân
 - [ ] API đăng nhập, đăng ký, đổi mật khẩu; BCrypt, JWT Bearer, DTO/validation, kiểm tra tài khoản khóa, xác thực và phân quyền phía server. Chốt xử lý quên mật khẩu từ liên kết trên UI trước khi triển khai; không giả lập thành công.

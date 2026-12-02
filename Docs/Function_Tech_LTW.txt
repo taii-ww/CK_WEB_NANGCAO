@@ -156,6 +156,14 @@ trùng lịch nhanh.
 
 Quy ước: kiểu thời gian dùng datetime2; ThoiGianBatDau phải nhỏ hơn ThoiGianKetThuc (CHECK constraint).
 
+Cập nhật TASK-01: thiết kế Database First hiện tại được mô tả chi tiết trong
+Docs/TASK-01-schema.sql, Docs/TASK-01-schema.md và Docs/TASK-01-ERD.mmd.
+So với đề xuất 7 bảng ở trên, thêm tbTOANHA, tbLOAIPHONG và tbCAIDAT để
+phục vụ giao diện; tbPHONG tham chiếu tòa nhà và loại phòng; bổ sung thông tin
+hồ sơ, số người và ghi chú đặt phòng. Vai trò Manager là đề xuất theo UI, chưa
+chốt thẩm quyền hoặc ánh xạ phân quyền JWT. Schema có index hỗ trợ tìm trùng
+lịch nhưng bản thân index không ngăn các giao dịch đồng thời đặt trùng.
+
 ======================================================================
 PHẦN 5: CÁC BƯỚC KHỞI TẠO PROJECT (.NET 6)
 ======================================================================
