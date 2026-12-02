@@ -1,14 +1,35 @@
 ﻿@using Microsoft.AspNetCore.Http
 @{
-    var role = Context.Session.GetString("Role") ?? "manager";
+    var role = Context.Session.GetString("Role") ?? "";
     var fullName = Context.Session.GetString("FullName") ?? "Khách";
-    var roleLabel = role == "admin" ? "Quản trị viên"
-                  : role == "user" ? "Sinh viên" : "Nhân viên quản lý";
-    var initials = string.Join("", fullName.Split(' ').TakeLast(2).Select(x => x[0]));
+
+    // Lấy nhãn hiển thị
+    var roleLabel = role switch
+    {
+        "Admin" => "Quản trị viên",
+        "Manager" => "Nhân viên quản lý",
+        "GV" => "Giảng viên",
+        "SV" => "Sinh viên",
+        _ => "Khách"
+    };
+
+    // Lấy chữ cái đầu (Avatar)
+    var initials = string.Join("", fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(x => x[0]));
+
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
-    // Menu theo role — port từ navs[role] trong App.tsx
+    // Ánh xạ Role thật sang menu
+    var roleKey = role switch
+    {
+        "Admin" => "admin",
+        "Manager" => "manager",
+        "GV" => "user",
+        "SV" => "user",
+        _ => "guest"
+    };
+
+    // Khai báo lại Dictionary menu (đã được map đúng)
     var navs = new Dictionary<string, (string id, string label, string icon, string action)[]>
             {
                 ["manager"] = new[] {
@@ -16,7 +37,7 @@
             ("Rooms", "Quản lý phòng", "door", "Index"),
             ("Requests", "Yêu cầu đặt phòng", "file", "Index"),
             ("Calendar", "Lịch sử dụng phòng", "calendar", "Index"),
-            ("Requests", "Lịch sử xét duyệt", "history", "History"), // Chỉ định Action là History
+            ("Requests", "Lịch sử xét duyệt", "history", "History"),
         },
                 ["user"] = new[] {
             ("Dashboard", "Tổng quan", "grid", "Index"),
@@ -26,18 +47,20 @@
         },
                 ["admin"] = new[] {
             ("Dashboard", "Tổng quan hệ thống", "grid", "Index"),
-            ("Entities", "Quản lý tài khoản", "users", "Index"),
+            ("Entities", "Quản lý tài khoản", "users", "Index"), // Mặc định là accounts
             ("Rooms", "Quản lý phòng học", "door", "Index"),
-            ("Entities", "Quản lý tòa nhà", "building", "Index"),
-            ("Entities", "Quản lý loại phòng", "book", "Index"),
+            ("Entities", "Quản lý tòa nhà", "building", "Index"), // Sẽ sửa link ở dưới
+            ("Entities", "Quản lý loại phòng", "book", "Index"), // Sẽ sửa link ở dưới
             ("Entities", "Quản lý thiết bị", "monitor", "Index"),
             ("Requests", "Quản lý đặt phòng", "calendar", "Index"),
             ("Analytics", "Báo cáo thống kê", "chart", "Index"),
             ("AIForecast", "Dự báo kín phòng", "chart", "Index"),
             ("Settings", "Cài đặt hệ thống", "settings", "Index"),
-        }
+        },
+                ["guest"] = Array.Empty<(string id, string label, string icon, string action)>()
             };
-    var menu = navs.GetValueOrDefault(role) ?? navs["user"];
+
+    var menu = navs.GetValueOrDefault(roleKey) ?? navs["guest"];
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -75,12 +98,22 @@
             <nav class="sb-nav">
                 @foreach (var item in menu)
                 {
-                    // Check active dựa trên cả Controller và Action
                     var isActive = currentController == item.id && currentAction == item.action;
 
-                    <a class="sb-nav-item @(isActive ? "active" : "")"
-                       asp-controller="@item.id" asp-action="@item.action">
-                        <!-- Sử dụng item.action ở đây -->
+                    // Xử lý type cho thẻ <a>
+                    var typeParam = "";
+                    if (item.id == "Entities")
+                    {
+                        if (item.label.Contains("tòa nhà")) typeParam = "?type=buildings";
+                        else if (item.label.Contains("loại phòng")) typeParam = "?type=types";
+                        else if (item.label.Contains("thiết bị")) typeParam = "?type=equipment";
+                        else typeParam = "?type=accounts";
+                    }
+
+                    // Tạo link URL thủ công
+                    var url = $"/{item.id}/{item.action}{typeParam}";
+
+                    <a class="sb-nav-item @(isActive ? "active" : "")" href="@url">
                         <i class="bi bi-@IconClass(item.icon)"></i>
                         <span>@item.label</span>
                         @if (item.id == "Requests" && item.action == "Index")
@@ -97,8 +130,7 @@
 
             <div class="sb-nav-divider"></div>
             <div class="sb-nav-label">TÀI KHOẢN</div>
-            <a class="sb-nav-item @(currentController == "Profile" ? "active" : "")"
-               asp-controller="Profile" asp-action="Index">
+            <a class="sb-nav-item @(currentController == "Profile" ? "active" : "")" asp-controller="Profile" asp-action="Index">
                 <i class="bi bi-person"></i><span>Thông tin cá nhân</span>
             </a>
 
@@ -130,16 +162,6 @@
                     <strong>@ViewData["Title"]</strong>
                 </div>
                 <div class="sb-header-right">
-                    <div class="sb-role-switch">
-                        <span class="sb-online-dot"></span>
-                        <form asp-controller="Auth" asp-action="SwitchRole" method="post" class="m-0">
-                            <select name="role" onchange="this.form.submit()" aria-label="Chuyển vai trò">
-                                <option value="manager" selected="@(role == "manager")">Nhân viên quản lý</option>
-                                <option value="user" selected="@(role == "user")">Người đặt phòng</option>
-                                <option value="admin" selected="@(role == "admin")">Quản trị viên</option>
-                            </select>
-                        </form>
-                    </div>
 
                     <div class="sb-notification-wrap">
                         <button type="button" class="sb-icon-btn sb-bell" onclick="toggleNotice()">
@@ -204,7 +226,7 @@
                 <p>Quản lý phòng → Thêm phòng → Lưu → Xem danh sách.</p>
             </div>
             <div class="sb-info-note">
-                Đây là prototype sử dụng dữ liệu mẫu trong phiên. Không kết nối API hay lưu trữ dữ liệu thật.
+                Hệ thống đang kết nối API thực tế. Dữ liệu hiển thị là dữ liệu thật từ cơ sở dữ liệu.
             </div>
         </div>
     </div>
@@ -216,7 +238,6 @@
 </html>
 
 @functions {
-    // Map icon Figma → Bootstrap Icons
     string IconClass(string name) => name switch
     {
         "grid" => "grid-1x2",

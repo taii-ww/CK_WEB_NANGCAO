@@ -1,7 +1,12 @@
 ﻿@{
     ViewData["Title"] = "Tổng quan";
-    var role = Context.Session.GetString("Role") ?? "manager";
+    var role = Context.Session.GetString("Role") ?? "Khách";
     var fullName = Context.Session.GetString("FullName") ?? "Khách";
+
+    // Map role từ DB ra giao diện
+    bool isAdmin = role == "Admin";
+    bool isManager = role == "Manager";
+    bool isUser = role == "SV" || role == "GV";
 }
 
 <div class="sb-page-heading">

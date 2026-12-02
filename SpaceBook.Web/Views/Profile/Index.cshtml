@@ -54,3 +54,30 @@
         <button type="submit" class="btn-sb primary">Lưu thay đổi</button>
     </div>
 </form>
+
+<!-- Nút mở Modal -->
+<button type="button" class="btn-sb" onclick="document.getElementById('changePassModal').hidden = false;">
+    Đổi mật khẩu
+</button>
+
+<!-- Modal Đổi mật khẩu -->
+<div class="sb-modal-overlay" id="changePassModal" hidden onclick="if(event.target.id==='changePassModal')this.hidden=true">
+    <div class="sb-modal" onclick="event.stopPropagation()">
+        <button class="sb-modal-close sb-icon-btn" onclick="document.getElementById('changePassModal').hidden = true"><i class="bi bi-x-lg"></i></button>
+        <h2>Đổi mật khẩu</h2>
+        <form method="post" asp-controller="Profile" asp-action="ChangePassword">
+            <label class="sb-field">
+                <span>Mật khẩu hiện tại *</span>
+                <input name="oldPassword" type="password" required />
+            </label>
+            <label class="sb-field">
+                <span>Mật khẩu mới *</span>
+                <input name="newPassword" type="password" minlength="6" required />
+            </label>
+            <div class="sb-form-actions">
+                <button type="button" class="btn-sb" onclick="document.getElementById('changePassModal').hidden = true">Hủy</button>
+                <button type="submit" class="btn-sb primary">Xác nhận đổi</button>
+            </div>
+        </form>
+    </div>
+</div>

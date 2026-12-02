@@ -1,0 +1,30 @@
+﻿@{
+    Layout = null;
+    ViewData["Title"] = "Đăng ký";
+}
+<!-- Thêm thẻ head CSS tương tự file Login -->
+...
+<!-- Đoạn Body Form: -->
+<form method="post" asp-controller="Auth" asp-action="Register">
+    <label class="sb-field">
+        <span>Họ và tên</span>
+        <input name="fullName" type="text" required value="@ViewBag.FullName" placeholder="Nguyễn Văn A" />
+    </label>
+    <label class="sb-field">
+        <span>Email</span>
+        <input name="email" type="email" required value="@ViewBag.Email" placeholder="email@university.edu.vn" />
+    </label>
+    <label class="sb-field">
+        <span>Mã sinh viên / nhân viên (Tùy chọn)</span>
+        <input name="mssv" type="text" value="@ViewBag.MSSV" placeholder="SV2021001" />
+    </label>
+    <label class="sb-field">
+        <span>Mật khẩu</span>
+        <input name="password" type="password" minlength="6" required placeholder="Ít nhất 6 ký tự" />
+    </label>
+
+    <button type="submit" class="btn-sb primary full" style="margin-top: 20px;">
+        Đăng ký <i class="bi bi-person-plus"></i>
+    </button>
+</form>
+<p class="auth-switch">Đã có tài khoản? <a asp-action="Login" asp-controller="Auth">Đăng nhập</a></p>

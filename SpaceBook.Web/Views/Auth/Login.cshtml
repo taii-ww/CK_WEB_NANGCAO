@@ -81,37 +81,28 @@
                 <div class="auth-error">@ViewBag.Error</div>
             }
 
-            <form method="post" asp-controller="Auth" asp-action="Login">
-                <label class="sb-field">
-                    <span>Email hoặc tên đăng nhập</span>
-                    <input name="email" type="text" required placeholder="Nhập email trường học của bạn" />
-                </label>
-                <label class="sb-field">
-                    <span>Mật khẩu</span>
-                    <input name="password" type="password" minlength="6" required placeholder="Nhập mật khẩu của bạn" />
-                </label>
-                <label class="sb-field">
-                    <span>Vai trò trình diễn</span>
-                    <select name="role">
-                        <option value="user">Người đặt phòng</option>
-                        <option value="manager" selected>Nhân viên quản lý</option>
-                        <option value="admin">Quản trị viên</option>
-                    </select>
-                </label>
-
-                <div class="auth-options">
-                    <label>
-                        <input type="checkbox" /> Ghi nhớ đăng nhập
+                <form method="post" asp-controller="Auth" asp-action="Login">
+                    <label class="sb-field">
+                        <span>Email</span>
+                        <input name="email" type="email" required placeholder="Nhập email trường học của bạn" value="@ViewBag.Email" />
                     </label>
-                    <a href="#" class="sb-text-link">Quên mật khẩu?</a>
-                </div>
+                    <label class="sb-field">
+                        <span>Mật khẩu</span>
+                        <input name="password" type="password" minlength="6" required placeholder="Nhập mật khẩu của bạn" />
+                    </label>
+                    <div class="auth-options">
+                        <label>
+                            <input name="rememberMe" value="true" type="checkbox" /> Ghi nhớ đăng nhập
+                        </label>
+                        <a href="#" class="sb-text-link" onclick="alert('Vui lòng liên hệ phòng đào tạo để được cấp lại mật khẩu.'); return false;">Quên mật khẩu?</a>
+                    </div>
 
-                <button type="submit" class="btn-sb primary full">
-                    Đăng nhập <i class="bi bi-arrow-right"></i>
-                </button>
-            </form>
+                    <button type="submit" class="btn-sb primary full">
+                        Đăng nhập <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
 
-            <p class="auth-switch">Chưa có tài khoản? <a href="#">Đăng ký ngay</a></p>
+                <p class="auth-switch">Chưa có tài khoản? <a asp-action="Register" asp-controller="Auth">Đăng ký ngay</a></p>
             <p class="demo-note">Prototype tương tác · Không sử dụng thông tin thật</p>
         </div>
     </div>
