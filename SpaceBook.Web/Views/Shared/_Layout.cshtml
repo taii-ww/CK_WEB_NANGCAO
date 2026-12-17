@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Http
 @{
     var role = Context.Session.GetString("Role") ?? "";
     var fullName = Context.Session.GetString("FullName") ?? "Khách";
@@ -54,7 +54,7 @@
             ("Entities", "Quản lý thiết bị", "monitor", "Index"),
             ("Requests", "Quản lý đặt phòng", "calendar", "Index"),
             ("Analytics", "Báo cáo thống kê", "chart", "Index"),
-            ("AIForecast", "Dự báo kín phòng", "chart", "Index"),
+            ("Analytics", "Dự báo kín phòng", "chart", "Index"),
             ("Settings", "Cài đặt hệ thống", "settings", "Index"),
         },
                 ["guest"] = Array.Empty<(string id, string label, string icon, string action)>()
@@ -98,7 +98,7 @@
             <nav class="sb-nav">
                 @foreach (var item in menu)
                 {
-                    var isActive = currentController == item.id && currentAction == item.action;
+                    var isActive = currentController == item.id && currentAction == item.action && item.label != "Dự báo kín phòng";
 
                     // Xử lý type cho thẻ <a>
                     var typeParam = "";
@@ -207,15 +207,6 @@
                 }
 
                 @RenderBody()
-                <footer class="sb-footer">
-                    <span>© 2024 SpaceBook. Hệ thống quản lý và đặt phòng học.</span>
-                    <span>
-                        <i></i> Hệ thống hoạt động ổn định
-                        <span class="sb-footer-divider">|</span>
-                        <button type="button" onclick="showHelpModal()">Trợ giúp & hỗ trợ</button>
-                    </span>
-                </footer>
-            </main>
                 <footer class="sb-footer">
                     <span>© 2024 SpaceBook. Hệ thống quản lý và đặt phòng học.</span>
                     <span>

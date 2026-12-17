@@ -1,10 +1,10 @@
 # TIẾN ĐỘ DỰ ÁN: QUẢN LÝ & ĐẶT LỊCH PHÒNG HỌC, PHÒNG HỌP
 
 - **Tài liệu đặc tả gốc:** `Docs/Function_Tech_LTW.txt` *(Lưu ý: danh sách chức năng ở Phần 3 là đề xuất ban đầu, có thể điều chỉnh linh hoạt trong quá trình làm)*
-- **Cập nhật lần cuối:** 2026-12-02 (chấp nhận bản sửa task-02/task-03, châm chước quên MK + Remember Me)
-- **Giai đoạn hiện tại:** Giai đoạn 2 - Lõi nghiệp vụ (auth + phòng/danh mục đã xong code, chờ kiểm thử thủ công)
-- **Đang thực hiện:** TASK-02 và TASK-03 đã tick `[x]` trong `Docs/Task/Tai.md` sau bản sửa (build đạt, `UpdateProfile`, CRUD + tìm kiếm phòng/danh mục, sửa/xóa, gán thiết bị). Còn nợ kiểm thử thủ công và vài điểm vệ sinh code.
-- **Bước tiếp theo:** Kiểm thử thủ công luồng đăng nhập/khóa/quyền và CRUD phòng/danh mục; sau đó làm TASK-04 (tìm phòng + đặt phòng).
+- **Cập nhật lần cuối:** 2026-12-17 (hoàn thành Đợt 1A — sửa `_Layout.cshtml` và `Auth/Register.cshtml`)
+- **Giai đoạn hiện tại:** Giai đoạn 2 - Lõi nghiệp vụ (đang vá lỗi nền tảng trước khi triển khai TASK-04)
+- **Đang thực hiện:** Đợt 1A (sửa giao diện và bố cục) đã hoàn thành, build Release đạt.
+- **Bước tiếp theo:** Chờ xác nhận để chuyển sang Đợt 1B (sửa lỗi logic ở `Profile`, `AuthController`, `Entities`, `AuthMiddleware`, `CatalogController`, `RoomsController`).
 
 ---
 
@@ -25,7 +25,7 @@
 - [x] API Quản lý Phòng & Thiết bị (CRUD, trạng thái, gán thiết bị, tìm kiếm/lọc phòng) — phân trang và lọc server-side cho catalog/users còn nợ
 - [ ] API Đặt phòng (`POST /api/lichdat`) kèm kiểm tra trùng lịch (`409 Conflict`), chặn quá khứ & phòng bảo trì — **chưa có**
 - [ ] API Lịch đặt cá nhân & Hủy lịch trước giờ — **chưa có**
-- [ ] API Duyệt / Từ chối lịch (Admin) + ghi `tbLICHSUDUYET` + tạo `tbTHONGBAO` — **chưa có**
+- [x] API Duyệt / Từ chối lịch (`Admin,Manager`) + ghi `tbLICHSUDUYET` + tạo `tbTHONGBAO` — **đã triển khai `SpaceBook.API/Controllers/RequestsController.cs` và nối `Requests/Index`, `Requests/Detail` ở MVC**
 - [ ] API Thông báo (lấy danh sách, đánh dấu đã đọc) — **chưa có**
 
 ### Giai đoạn 3: Giao diện (ASP.NET Core MVC)
@@ -63,6 +63,8 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-17 (Khoa TASK-01):** Triển khai API xét duyệt yêu cầu (`SpaceBook.API/DTOs/RequestDTOs.cs`, `SpaceBook.API/Controllers/RequestsController.cs`) với phân quyền `Admin,Manager`, lọc trạng thái/tòa nhà, tìm kiếm mã/người/phòng, phân trang, xem chi tiết kèm lịch trong ngày/trùng lịch/timeline, duyệt (`POST /api/requests/{id}/approve`) và từ chối (`POST /api/requests/{id}/reject`) trong transaction kèm ghi `tbLICHSUDUYET` và `tbTHONGBAO`. Hoàn thiện MVC `SpaceBook.Web/Models/RequestModels.cs`, `SpaceBook.Web/Controllers/RequestsController.cs`, `Requests/Index.cshtml`, `Requests/Detail.cshtml`. Build Release đạt (0 Error) và kiểm thử API đạt các case 403, 404, 400 (thiếu lý do, duyệt lặp), duyệt/từ chối thành công và lưu `tbLICHSUDUYET`.
+- **2026-12-17 (Đợt 1A):** Sửa [SpaceBook.Web/Views/Shared/_Layout.cshtml](SpaceBook.Web/Views/Shared/_Layout.cshtml) (xóa thẻ `<footer>` và `</main>` bị lặp, chuyển link `AIForecast` trên menu Admin sang `/Analytics/Index` tránh 404); hoàn thiện cấu trúc HTML/CSS, hiển thị lỗi `ViewBag.Error` và validation cho [SpaceBook.Web/Views/Auth/Register.cshtml](SpaceBook.Web/Views/Auth/Register.cshtml) đồng bộ với `Login.cshtml`. Build `SpaceBook.Web` và `SpaceBook.sln` ở chế độ Release thành công (0 Error). Còn tồn tại các lỗi logic cho Đợt 1B (`Profile/Index`, `AuthController.UpdateProfile`, `Entities/Index`, `AuthMiddleware`, `CatalogController`).
 - **2026-12-02:** Chấp nhận bản sửa task-02/task-03 (chưa commit): thêm `PUT api/auth/profile`, CRUD + tìm kiếm phòng/danh mục, sửa/xóa, gán thiết bị; build đạt. Tick `[x]` TASK-02/TASK-03 trong `Docs/Task/Tai.md` với ghi chú châm chước quên MK + Remember Me và các điểm vệ sinh code còn lại.
 - **2026-12-02:** Rà soát commit task-02 (`1a13155`) và task-03 (`7f5e555`): build đạt, JWT/BCrypt/API phòng-danh mục-người dùng và MVC login/danh sách đã chạy thật; nhưng chưa đủ điều kiện nghiệm thu `Tai.md` (thiếu cập nhật hồ sơ, quên mật khẩu, sửa/xóa phòng và sửa/tìm kiếm/phân trang danh mục). Giữ nguyên checkbox `Tai.md`, chỉ cập nhật hiện trạng `PROGRESS.md`, chưa tick hoàn thành.
 - **2026-12-02:** Theo yêu cầu, chốt thiết kế CSDL đã triển khai mà không chờ thống nhất; đánh dấu hoàn thành mục ERD/script, bỏ yêu cầu bàn giao riêng. Hướng dẫn và thiết kế tiếp tục lưu trong `Docs`; API nghiệp vụ và phân quyền chưa được triển khai.

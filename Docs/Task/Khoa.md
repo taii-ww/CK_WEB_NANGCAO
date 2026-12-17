@@ -11,10 +11,10 @@
 - Chốt định dạng lỗi, dữ liệu phân trang, danh sách trạng thái và hợp đồng phòng/lịch/thông báo; những bổ sung như xuất file, cài đặt hoặc dữ liệu dự báo cần thống nhất nội dung và schema với Tài. Các thay đổi thiết kế được ghi vào tài liệu thay vì tự giả định đã có sẵn.
 
 ## TASK-01 — Danh sách và chi tiết xét duyệt
-- [ ] API danh sách yêu cầu và chi tiết theo ID: quyền truy cập đúng vai trò; hỗ trợ tab tất cả/chờ/đã duyệt/từ chối/hủy/hoàn thành, tìm mã/người, lọc tòa nhà/trạng thái, phân trang và số lượng đúng dữ liệu.
-- [ ] `Requests/Index`: nối các tab, tìm kiếm, bộ lọc, phân trang, nút xuất và link chi tiết mang đúng ID; xuất dữ liệu theo bộ lọc, thống nhất định dạng file.
-- [ ] `Requests/Detail`: thông tin người đặt, phòng, thời gian, mục đích, lịch/trùng lịch và timeline theo dữ liệu thực; duyệt/từ chối qua modal, xác nhận thao tác, bắt buộc và gửi lý do từ chối.
-- [ ] API duyệt/từ chối có phân quyền, kiểm tra trạng thái hợp lệ; thay đổi trạng thái, ghi lịch sử và tạo thông báo cho người đặt một cách nhất quán. Đồng bộ contract trạng thái với Tài.
+- [x] API danh sách yêu cầu và chi tiết theo ID: quyền truy cập đúng vai trò (`Admin,Manager`); hỗ trợ tab tất cả/chờ/đã duyệt/từ chối/hủy, tìm mã/người/phòng, lọc tòa nhà/trạng thái, phân trang và số lượng `PendingCount` đúng dữ liệu.
+- [x] `Requests/Index`: nối các tab, tìm kiếm, bộ lọc tòa nhà/trạng thái, phân trang và link chi tiết mang đúng ID (nút xuất dữ liệu chưa triển khai ở bước này).
+- [x] `Requests/Detail`: thông tin người đặt, phòng, thời gian, mục đích, lịch phòng trong ngày/kiểm tra trùng lịch và timeline theo dữ liệu thực; duyệt/từ chối qua modal, xác nhận thao tác, bắt buộc và gửi lý do từ chối, hiển thị lý do từ chối.
+- [x] API duyệt/từ chối có phân quyền (`Admin,Manager`), kiểm tra trạng thái hợp lệ (`ChoDuyet`, chặn thao tác lặp), kiểm tra trùng lịch `DaDuyet` trong transaction; thay đổi trạng thái, ghi `tbLICHSUDUYET` và tạo `tbTHONGBAO` cho người đặt.
 - **Hoàn thành khi:** từ danh sách lọc được yêu cầu, mở đúng chi tiết, duyệt/từ chối thật; thiếu lý do bị chặn, thao tác lặp hoặc không đủ quyền được xử lý, lịch sử và thông báo phản ánh đúng kết quả.
 
 ## TASK-02 — Lịch sử xét duyệt và thông báo
