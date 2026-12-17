@@ -1,4 +1,4 @@
-﻿@model List<SpaceBook.Web.Models.PhongDto>
+@model List<SpaceBook.Web.Models.PhongDto>
 @{
     ViewData["Title"] = "Quản lý phòng học";
 }
@@ -14,10 +14,34 @@
 </div>
 
 <section class="sb-panel">
-    <!-- Thanh Tìm kiếm -->
+    <!-- Thanh Tìm kiếm & Sắp xếp -->
     <div style="padding: 20px; display: flex; gap: 10px;">
-        <form method="get" action="/Rooms/Index" class="d-flex gap-2" style="flex: 1; max-width: 500px;">
-            <input name="search" placeholder="Tìm theo mã, tên phòng..." style="flex: 1;" value="@ViewBag.Search" />
+        <form method="get" action="/Rooms/Index" class="d-flex gap-2" style="flex: 1; flex-wrap:wrap;">
+            <input name="search" placeholder="Tìm theo mã, tên phòng..." style="flex: 1; min-width:200px; max-width:320px;" value="@ViewBag.Search" />
+            <select name="trangThai" style="width:auto; font-size:11px;">
+                <option value="">Tất cả trạng thái</option>
+                @if ((ViewBag.TrangThai as string) == "HoatDong")
+                {
+                    <option value="HoatDong" selected>Hoạt động</option>
+                    <option value="BaoTri">Bảo trì</option>
+                }
+                else if ((ViewBag.TrangThai as string) == "BaoTri")
+                {
+                    <option value="HoatDong">Hoạt động</option>
+                    <option value="BaoTri" selected>Bảo trì</option>
+                }
+                else
+                {
+                    <option value="HoatDong">Hoạt động</option>
+                    <option value="BaoTri">Bảo trì</option>
+                }
+            </select>
+            <select name="sortBy" style="width:auto; font-size:11px;">
+                <option value="kyHieu" selected="@((ViewBag.SortBy as string) == "kyHieu")">Sắp xếp: Mã phòng</option>
+                <option value="tenPhong" selected="@((ViewBag.SortBy as string) == "tenPhong")">Tên phòng</option>
+                <option value="sucChua" selected="@((ViewBag.SortBy as string) == "sucChua")">Sức chứa tăng dần</option>
+                <option value="sucChua_desc" selected="@((ViewBag.SortBy as string) == "sucChua_desc")">Sức chứa giảm dần</option>
+            </select>
             <button type="submit" class="btn-sb primary"><i class="bi bi-search"></i> Tìm</button>
         </form>
     </div>
@@ -51,6 +75,7 @@
                                 <div style="display:flex; gap:12px;">
                                     <button class="sb-text-link" onclick="openEditModal(@r.MaPhong, '@r.KyHieu', '@r.TenPhong', @r.MaToa, @r.MaLoai, '@r.Tang', @r.SucChua, '@r.TrangThai')">Sửa</button>
                                     <form method="post" asp-action="Delete" style="display:inline;">
+                                        @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@r.MaPhong" />
                                         <button type="submit" style="color:#d76565; font-size:10px;" onclick="return confirm('Bạn có chắc muốn xóa phòng @r.KyHieu?')">Xóa</button>
                                     </form>
@@ -70,6 +95,7 @@
         <button class="sb-modal-close sb-icon-btn" onclick="document.getElementById('roomModal').hidden = true"><i class="bi bi-x-lg"></i></button>
         <h2 id="modalTitle">Thêm phòng học</h2>
         <form method="post" id="roomForm">
+            @Html.AntiForgeryToken()
             <input type="hidden" name="id" id="roomId" />
             <div class="sb-form-grid">
                 <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="kyHieu" required /></label>

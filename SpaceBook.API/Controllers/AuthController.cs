@@ -1,4 +1,4 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
@@ -23,12 +23,12 @@ public class AuthController : ControllerBase
         _context = context;
         _configuration = configuration;
     }
-
+    //Đăng nhập
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
         var user = await _context.TbNguoidungs.FirstOrDefaultAsync(u => u.Email == dto.Email);
-
+        // Kiểm tra nếu user không tồn tại hoặc mật khẩu không đúng
         if (user == null || !BCrypt.Net.BCrypt.Verify(dto.MatKhau, user.MatKhauHash))
             return Unauthorized(new { message = "Email hoặc mật khẩu không đúng." });
 
@@ -45,7 +45,7 @@ public class AuthController : ControllerBase
             MaND = user.MaNd
         });
     }
-
+    // Đăng ký
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto)
     {
@@ -66,7 +66,7 @@ public class AuthController : ControllerBase
             DienThoai = dto.DienThoai,
             NgayTao = DateTime.Now
         };
-
+        //Lưu
         _context.TbNguoidungs.Add(user);
         await _context.SaveChangesAsync();
 
@@ -93,24 +93,52 @@ public class AuthController : ControllerBase
 
         return Ok(new { message = "Đổi mật khẩu thành công." });
     }
+    // Lấy thông tin người dùng từ JWT
+    [Authorize]
+    [HttpGet("profile")]
+    public async Task<IActionResult> GetProfile()
+    {
+        var maNdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(maNdClaim) || !int.TryParse(maNdClaim, out int maNd))
+            return Unauthorized(new { message = "Không xác định được tài khoản từ token." });
 
+        var user = await _context.TbNguoidungs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.MaNd == maNd);
+
+        if (user == null)
+            return NotFound(new { message = "Không tìm thấy thông tin tài khoản." });
+
+        return Ok(new UserProfileDto
+        {
+            MaND = user.MaNd,
+            TenND = user.TenNd,
+            Email = user.Email,
+            MaDinhDanh = user.MaDinhDanh,
+            DienThoai = user.DienThoai,
+            VaiTro = user.VaiTro,
+            TrangThai = user.TrangThai
+        });
+    }
+    // Cập nhật người dùng trong phần thông tin người dùng
     [Authorize]
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
     {
-        var maNdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(maNdClaim) || !int.TryParse(maNdClaim, out int maNd)) return Unauthorized();
+        var maNdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(maNdClaim) || !int.TryParse(maNdClaim, out int maNd))
+            return Unauthorized();
 
         var user = await _context.TbNguoidungs.FindAsync(maNd);
-        if (user == null) return NotFound();
+        if (user == null) return NotFound(new { message = "Không tìm thấy tài khoản." });
 
-        user.TenNd = dto.TenND;
-        user.DienThoai = dto.DienThoai;
+        user.TenNd = dto.TenND.Trim();
+        user.DienThoai = string.IsNullOrWhiteSpace(dto.DienThoai) ? null : dto.DienThoai.Trim();
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Cập nhật thành công", tenND = user.TenNd });
+        return Ok(new { message = "Cập nhật thành công", tenND = user.TenNd, dienThoai = user.DienThoai });
     }
-
+    // Lưu vào JWT
     private string GenerateJwtToken(TbNguoidung user)
     {
         var jwtSettings = _configuration.GetSection("Jwt");

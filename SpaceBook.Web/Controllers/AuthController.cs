@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SpaceBook.Web.Models;
 
@@ -83,24 +83,6 @@ public class AuthController : Controller
         ViewBag.MSSV = mssv;
 
         return View();
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> UpdateProfile(string fullName, string phone)
-    {
-        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
-        var token = HttpContext.Session.GetString("JwtToken");
-        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-
-        var res = await client.PutAsJsonAsync("api/auth/profile", new { TenND = fullName, DienThoai = phone });
-        if (res.IsSuccessStatusCode)
-        {
-            HttpContext.Session.SetString("FullName", fullName); // Cập nhật lại Session
-            TempData["Success"] = "Cập nhật hồ sơ thành công!";
-        }
-        else TempData["Error"] = "Cập nhật thất bại.";
-
-        return RedirectToAction("Index");
     }
 
     [HttpPost]

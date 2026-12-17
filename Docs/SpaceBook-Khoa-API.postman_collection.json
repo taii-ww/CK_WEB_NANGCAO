@@ -1,0 +1,224 @@
+{
+  "info": {
+    "name": "SpaceBook API - Cum Khoa (TASK-01..05) & Tich hop E2E",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Postman Collection kiem thu API Xet duyet, Lich su, Thong bao, Thong ke, AI FastTree, Cai dat he thong va luong Dat phong."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://localhost:7231" },
+    { "key": "adminToken", "value": "" },
+    { "key": "managerToken", "value": "" },
+    { "key": "svToken", "value": "" },
+    { "key": "gvToken", "value": "" },
+    { "key": "maLich", "value": "1" },
+    { "key": "maTB", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "0. Auth (Lay JWT theo vai tro)",
+      "item": [
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@demo.local\",\n  \"matKhau\": \"SpaceBookDemo123!\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login Manager",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"manager@demo.local\",\n  \"matKhau\": \"SpaceBookDemo123!\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login SV",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"sv@demo.local\",\n  \"matKhau\": \"SpaceBookDemo123!\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Dat phong & Tim phong (Tich hop Tai)",
+      "item": [
+        {
+          "name": "Search phong kha dung",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{svToken}}" }],
+            "url": "{{baseUrl}}/api/rooms/search?soNguoi=20"
+          }
+        },
+        {
+          "name": "Dat phong (POST /api/lichdat)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{svToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"maPhong\": 1,\n  \"thoiGianBatDau\": \"2026-12-22T08:00:00\",\n  \"thoiGianKetThuc\": \"2026-12-22T10:00:00\",\n  \"soNguoi\": 20,\n  \"mucDich\": \"Hoc nhom kiem thu E2E\"\n}" },
+            "url": "{{baseUrl}}/api/lichdat"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Xet duyet & Lich su (TASK-01 & TASK-02)",
+      "item": [
+        {
+          "name": "Danh sach yeu cau (Admin/Manager)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/requests?trangThai=ChoDuyet&page=1&pageSize=10"
+          }
+        },
+        {
+          "name": "Chi tiet yeu cau",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/requests/{{maLich}}"
+          }
+        },
+        {
+          "name": "Phe duyet yeu cau",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"ghiChu\": \"Dong y phe duyet\"\n}" },
+            "url": "{{baseUrl}}/api/requests/{{maLich}}/approve"
+          }
+        },
+        {
+          "name": "Tu choi yeu cau (bat buoc ly do)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"lyDoTuChoi\": \"Phong bao tri dot xuat\"\n}" },
+            "url": "{{baseUrl}}/api/requests/{{maLich}}/reject"
+          }
+        },
+        {
+          "name": "Lich su xet duyet",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/requests/history?page=1&pageSize=10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Thong bao (TASK-02)",
+      "item": [
+        {
+          "name": "Danh sach thong bao cua toi",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{svToken}}" }],
+            "url": "{{baseUrl}}/api/notifications?take=20"
+          }
+        },
+        {
+          "name": "So thong bao chua doc",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{svToken}}" }],
+            "url": "{{baseUrl}}/api/notifications/unread-count"
+          }
+        },
+        {
+          "name": "Danh dau da doc",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{svToken}}" }],
+            "url": "{{baseUrl}}/api/notifications/{{maTB}}/read"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Dashboard & Thong ke (TASK-03)",
+      "item": [
+        {
+          "name": "Dashboard theo vai tro",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/analytics/dashboard?weekOffset=0"
+          }
+        },
+        {
+          "name": "Bao cao thong ke tong quan",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/analytics/overview?groupBy=month"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. AI Du bao kin phong (TASK-04)",
+      "item": [
+        {
+          "name": "Huan luyen mo hinh FastTree (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/ai/train"
+          }
+        },
+        {
+          "name": "Lay du bao tuan toi (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/ai/forecast"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Cai dat he thong (TASK-05)",
+      "item": [
+        {
+          "name": "Doc cai dat (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/settings"
+          }
+        },
+        {
+          "name": "Cap nhat cai dat (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"soNgayDatTruocToiDa\": 30,\n  \"soGioHuyTruoc\": 2,\n  \"gioMoCua\": \"07:00\",\n  \"gioDongCua\": \"21:00\",\n  \"guiThongBaoDuyet\": true\n}" },
+            "url": "{{baseUrl}}/api/settings"
+          }
+        }
+      ]
+    }
+  ]
+}

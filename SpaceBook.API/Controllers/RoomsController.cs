@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SpaceBook.API.DTOs;
@@ -8,29 +8,46 @@ namespace SpaceBook.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize] // Yêu cầu đăng nhập đối với tất cả các action trong controller này
+[Authorize]
 public class RoomsController : ControllerBase
 {
+    private static readonly HashSet<string> ValidRoomStatuses = new(StringComparer.Ordinal) { "HoatDong", "BaoTri" };
     private readonly AppDbContext _context;
+
     public RoomsController(AppDbContext context) => _context = context;
 
-    // 1. Lấy danh sách phòng (có hỗ trợ tìm kiếm, lọc)
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] string? search, [FromQuery] int? maToa, [FromQuery] string? trangThai)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] string? search,
+        [FromQuery] int? maToa,
+        [FromQuery] string? trangThai,
+        [FromQuery] string? sortBy = "kyHieu")
     {
         var query = _context.TbPhongs
+            .AsNoTracking()
             .Include(x => x.MaToaNavigation)
             .Include(x => x.MaLoaiNavigation)
             .AsQueryable();
 
-        if (!string.IsNullOrEmpty(search))
-            query = query.Where(x => x.TenPhong.Contains(search) || x.KyHieu.Contains(search));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var keyword = search.Trim();
+            query = query.Where(x => x.TenPhong.Contains(keyword) || x.KyHieu.Contains(keyword));
+        }
 
-        if (maToa.HasValue && maToa > 0)
-            query = query.Where(x => x.MaToa == maToa);
+        if (maToa.HasValue && maToa.Value > 0)
+            query = query.Where(x => x.MaToa == maToa.Value);
 
-        if (!string.IsNullOrEmpty(trangThai))
-            query = query.Where(x => x.TrangThai == trangThai);
+        if (!string.IsNullOrWhiteSpace(trangThai))
+            query = query.Where(x => x.TrangThai == trangThai.Trim());
+
+        query = (sortBy ?? "kyHieu").ToLowerInvariant() switch
+        {
+            "tenphong" => query.OrderBy(x => x.TenPhong),
+            "succhua" => query.OrderBy(x => x.SucChua).ThenBy(x => x.KyHieu),
+            "succhua_desc" => query.OrderByDescending(x => x.SucChua).ThenBy(x => x.KyHieu),
+            _ => query.OrderBy(x => x.KyHieu)
+        };
 
         var data = await query.Select(x => new PhongDto
         {
@@ -51,82 +68,118 @@ public class RoomsController : ControllerBase
         return Ok(data);
     }
 
-    [HttpGet("search-options")]
+    [HttpGet("options")]
     public async Task<IActionResult> GetSearchOptions()
     {
-        var toaNha = await _context.TbToanhas.AsNoTracking().OrderBy(x => x.TenToa)
-            .Select(x => new { maToa = x.MaToa, tenToa = x.TenToa }).ToListAsync();
-        var loaiPhong = await _context.TbLoaiphongs.AsNoTracking().OrderBy(x => x.TenLoai)
-            .Select(x => new { maLoai = x.MaLoai, tenLoai = x.TenLoai }).ToListAsync();
-        var thietBi = await _context.TbThietbis.AsNoTracking().OrderBy(x => x.TenTb)
-            .Select(x => new { maTB = x.MaTb, tenTB = x.TenTb }).ToListAsync();
-        return Ok(new { toaNha, loaiPhong, thietBi });
-    }
-
-    [HttpGet("available")]
-    public async Task<IActionResult> GetAvailable([FromQuery] DateTime? thoiGianBatDau, [FromQuery] DateTime? thoiGianKetThuc,
-        [FromQuery] int? soNguoi, [FromQuery] int? maToa, [FromQuery] int? maLoai,
-        [FromQuery] int[]? maTB, [FromQuery] string? sapXep)
-    {
-        if (!thoiGianBatDau.HasValue || !thoiGianKetThuc.HasValue ||
-            thoiGianBatDau.Value.Kind != DateTimeKind.Unspecified || thoiGianKetThuc.Value.Kind != DateTimeKind.Unspecified ||
-            thoiGianBatDau.Value.Ticks % TimeSpan.TicksPerSecond != 0 || thoiGianKetThuc.Value.Ticks % TimeSpan.TicksPerSecond != 0 ||
-            thoiGianBatDau.Value <= DateTime.Now || thoiGianBatDau >= thoiGianKetThuc ||
-            soNguoi <= 0 || maToa <= 0 || maLoai <= 0 || (maTB != null && maTB.Any(id => id <= 0)) ||
-            (sapXep != null && sapXep != "phuHop" && sapXep != "sucChua"))
-            return BadRequest(new { message = "Tiêu chí tìm kiếm không hợp lệ." });
-
-        var start = thoiGianBatDau.Value;
-        var end = thoiGianKetThuc.Value;
-        var query = _context.TbPhongs.AsNoTracking().Where(p => p.TrangThai == "HoatDong" &&
-            !p.TbLichdats.Any(l => (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet") &&
-                start < l.ThoiGianKetThuc && end > l.ThoiGianBatDau));
-        if (soNguoi.HasValue) query = query.Where(p => p.SucChua >= soNguoi.Value);
-        if (maToa.HasValue) query = query.Where(p => p.MaToa == maToa.Value);
-        if (maLoai.HasValue) query = query.Where(p => p.MaLoai == maLoai.Value);
-        foreach (var id in (maTB ?? Array.Empty<int>()).Distinct())
-            query = query.Where(p => p.TbPhongThietbis.Any(t => t.MaTb == id));
-
-        var data = await query.OrderBy(p => p.SucChua).ThenBy(p => p.MaPhong).Select(p => new PhongDto
-        {
-            MaPhong = p.MaPhong, KyHieu = p.KyHieu, TenPhong = p.TenPhong, MaToa = p.MaToa,
-            TenToa = p.MaToaNavigation.TenToa, MaLoai = p.MaLoai, TenLoai = p.MaLoaiNavigation.TenLoai,
-            Tang = p.Tang, SucChua = p.SucChua, TrangThai = p.TrangThai, HinhAnhUrl = p.HinhAnhUrl, MoTa = p.MoTa
-        }).ToListAsync();
-        return Ok(new { total = data.Count, items = data });
-    }
-
-    [HttpGet("{id:int}/availability")]
-    public async Task<IActionResult> GetAvailability(int id, [FromQuery] DateTime? ngay)
-    {
-        if (!ngay.HasValue || ngay.Value.Kind != DateTimeKind.Unspecified || ngay.Value.Date == DateTime.MaxValue.Date)
-            return BadRequest(new { message = "Ngày không hợp lệ." });
-        if (!await _context.TbPhongs.AnyAsync(p => p.MaPhong == id))
-            return NotFound(new { message = "Không tìm thấy phòng." });
-        var start = ngay.Value.Date;
-        var end = start.AddDays(1);
-        var intervals = await _context.TbLichdats.AsNoTracking()
-            .Where(l => l.MaPhong == id && (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet") &&
-                l.ThoiGianBatDau < end && l.ThoiGianKetThuc > start)
-            .OrderBy(l => l.ThoiGianBatDau)
-            .Select(l => new KhoangBanDto { ThoiGianBatDau = l.ThoiGianBatDau, ThoiGianKetThuc = l.ThoiGianKetThuc })
+        var toaNha = await _context.TbToanhas
+            .AsNoTracking()
+            .Where(x => x.TrangThai == "HoatDong")
+            .OrderBy(x => x.KyHieu)
+            .Select(x => new ToaNhaDto
+            {
+                MaToa = x.MaToa,
+                KyHieu = x.KyHieu,
+                TenToa = x.TenToa,
+                DiaChi = x.DiaChi,
+                SoTang = x.SoTang,
+                TrangThai = x.TrangThai
+            })
             .ToListAsync();
-        return Ok(new { maPhong = id, ngay = start, khoangBan = intervals });
+
+        var loaiPhong = await _context.TbLoaiphongs
+            .AsNoTracking()
+            .Where(x => x.TrangThai == "HoatDong")
+            .OrderBy(x => x.KyHieu)
+            .Select(x => new LoaiPhongDto
+            {
+                MaLoai = x.MaLoai,
+                KyHieu = x.KyHieu,
+                TenLoai = x.TenLoai,
+                MoTa = x.MoTa,
+                TrangThai = x.TrangThai
+            })
+            .ToListAsync();
+
+        var thietBi = await _context.TbThietbis
+            .AsNoTracking()
+            .Where(x => x.TrangThai == "HoatDong")
+            .OrderBy(x => x.KyHieu)
+            .Select(x => new ThietBiDto
+            {
+                MaTB = x.MaTb,
+                KyHieu = x.KyHieu,
+                TenTB = x.TenTb,
+                MoTa = x.MoTa,
+                TrangThai = x.TrangThai
+            })
+            .ToListAsync();
+
+        return Ok(new RoomSearchOptionsDto
+        {
+            ToaNha = toaNha,
+            LoaiPhong = loaiPhong,
+            ThietBi = thietBi
+        });
     }
 
-    // 2. Lấy chi tiết 1 phòng theo ID
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    [HttpGet("search")]
+    public async Task<IActionResult> SearchAvailable(
+        [FromQuery] DateTime? ngay,
+        [FromQuery] string? gioBatDau,
+        [FromQuery] string? gioKetThuc,
+        [FromQuery] int? soNguoi,
+        [FromQuery] int? maToa,
+        [FromQuery] int? maLoai,
+        [FromQuery] int[]? maTB,
+        [FromQuery] string? sapXep = "phuHop")
     {
-        var x = await _context.TbPhongs
-            .Include(p => p.MaToaNavigation)
-            .Include(p => p.MaLoaiNavigation)
-            .Include(p => p.TbPhongThietbis).ThenInclude(t => t.MaTbNavigation)
-            .FirstOrDefaultAsync(p => p.MaPhong == id);
+        var query = _context.TbPhongs
+            .AsNoTracking()
+            .Include(x => x.MaToaNavigation)
+            .Include(x => x.MaLoaiNavigation)
+            .Where(x => x.TrangThai == "HoatDong")
+            .AsQueryable();
 
-        if (x == null) return NotFound(new { message = "Không tìm thấy phòng." });
+        if (soNguoi.HasValue && soNguoi.Value > 0)
+            query = query.Where(x => x.SucChua >= soNguoi.Value);
 
-        return Ok(new PhongDto
+        if (maToa.HasValue && maToa.Value > 0)
+            query = query.Where(x => x.MaToa == maToa.Value);
+
+        if (maLoai.HasValue && maLoai.Value > 0)
+            query = query.Where(x => x.MaLoai == maLoai.Value);
+
+        if (maTB != null && maTB.Length > 0)
+        {
+            foreach (var tbId in maTB.Distinct())
+            {
+                var requiredId = tbId;
+                query = query.Where(x => x.TbPhongThietbis.Any(pt => pt.MaTb == requiredId && pt.SoLuong > 0));
+            }
+        }
+
+        if (ngay.HasValue && !string.IsNullOrWhiteSpace(gioBatDau) && !string.IsNullOrWhiteSpace(gioKetThuc))
+        {
+            if (!TimeSpan.TryParse(gioBatDau, out var startTs) || !TimeSpan.TryParse(gioKetThuc, out var endTs))
+                return BadRequest(new { message = "Định dạng giờ bắt đầu hoặc giờ kết thúc không hợp lệ." });
+
+            var batDauMoi = ngay.Value.Date.Add(startTs);
+            var ketThucMoi = ngay.Value.Date.Add(endTs);
+
+            if (batDauMoi >= ketThucMoi)
+                return BadRequest(new { message = "Giờ bắt đầu phải nhỏ hơn giờ kết thúc." });
+
+            query = query.Where(x => !x.TbLichdats.Any(l =>
+                (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet") &&
+                batDauMoi < l.ThoiGianKetThuc &&
+                ketThucMoi > l.ThoiGianBatDau));
+        }
+
+        query = string.Equals(sapXep, "sucChua", StringComparison.OrdinalIgnoreCase) || (soNguoi.HasValue && soNguoi.Value > 0)
+            ? query.OrderBy(x => x.SucChua).ThenBy(x => x.KyHieu)
+            : query.OrderBy(x => x.KyHieu);
+
+        var data = await query.Select(x => new RoomSearchResultDto
         {
             MaPhong = x.MaPhong,
             KyHieu = x.KyHieu,
@@ -140,67 +193,149 @@ public class RoomsController : ControllerBase
             TrangThai = x.TrangThai,
             HinhAnhUrl = x.HinhAnhUrl,
             MoTa = x.MoTa,
-            ThietBi = x.TbPhongThietbis.Select(t => new ThietBiPhongDto
+            ThietBi = x.TbPhongThietbis
+                .OrderBy(pt => pt.MaTbNavigation.TenTb)
+                .Select(pt => new PhongThietBiItemDto
+                {
+                    MaTB = pt.MaTb,
+                    TenTB = pt.MaTbNavigation.TenTb,
+                    SoLuong = pt.SoLuong
+                })
+                .ToList()
+        }).ToListAsync();
+
+        return Ok(data);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id, [FromQuery] DateTime? ngay)
+    {
+        var x = await _context.TbPhongs
+            .AsNoTracking()
+            .Include(p => p.MaToaNavigation)
+            .Include(p => p.MaLoaiNavigation)
+            .Include(p => p.TbPhongThietbis)
+                .ThenInclude(pt => pt.MaTbNavigation)
+            .FirstOrDefaultAsync(p => p.MaPhong == id);
+
+        if (x == null) return NotFound(new { message = "Không tìm thấy phòng." });
+
+        var targetDate = (ngay ?? DateTime.Today).Date;
+        var nextDate = targetDate.AddDays(1);
+
+        // Chỉ trả khung giờ và trạng thái, tuyệt đối không lộ thông tin cá nhân người đặt
+        var schedule = await _context.TbLichdats
+            .AsNoTracking()
+            .Where(l =>
+                l.MaPhong == id &&
+                (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet") &&
+                l.ThoiGianBatDau < nextDate &&
+                l.ThoiGianKetThuc > targetDate)
+            .OrderBy(l => l.ThoiGianBatDau)
+            .Select(l => new RoomScheduleSlotDto
             {
-                MaTB = t.MaTb, TenTB = t.MaTbNavigation.TenTb, SoLuong = t.SoLuong
-            }).ToList()
+                ThoiGianBatDau = l.ThoiGianBatDau,
+                ThoiGianKetThuc = l.ThoiGianKetThuc,
+                TrangThai = l.TrangThai
+            })
+            .ToListAsync();
+
+        return Ok(new RoomDetailResponseDto
+        {
+            MaPhong = x.MaPhong,
+            KyHieu = x.KyHieu,
+            TenPhong = x.TenPhong,
+            MaToa = x.MaToa,
+            TenToa = x.MaToaNavigation.TenToa,
+            MaLoai = x.MaLoai,
+            TenLoai = x.MaLoaiNavigation.TenLoai,
+            Tang = x.Tang,
+            SucChua = x.SucChua,
+            TrangThai = x.TrangThai,
+            HinhAnhUrl = x.HinhAnhUrl,
+            MoTa = x.MoTa,
+            ThietBi = x.TbPhongThietbis
+                .OrderBy(pt => pt.MaTbNavigation.TenTb)
+                .Select(pt => new PhongThietBiItemDto
+                {
+                    MaTB = pt.MaTb,
+                    TenTB = pt.MaTbNavigation.TenTb,
+                    SoLuong = pt.SoLuong
+                })
+                .ToList(),
+            LichTrongNgay = schedule
         });
     }
 
-    // 3. Thêm phòng mới
     [HttpPost]
     [Authorize(Roles = "Admin,Manager")]
     public async Task<IActionResult> Create([FromBody] PhongCreateUpdateDto dto)
     {
-        // Kiểm tra trùng ký hiệu
-        if (await _context.TbPhongs.AnyAsync(x => x.KyHieu == dto.KyHieu))
+        var kyHieu = dto.KyHieu.Trim();
+        if (!ValidRoomStatuses.Contains(dto.TrangThai))
+            return BadRequest(new { message = "Trạng thái phòng chỉ chấp nhận 'HoatDong' hoặc 'BaoTri'." });
+
+        if (!await _context.TbToanhas.AnyAsync(t => t.MaToa == dto.MaToa))
+            return BadRequest(new { message = "Tòa nhà không tồn tại." });
+
+        if (!await _context.TbLoaiphongs.AnyAsync(l => l.MaLoai == dto.MaLoai))
+            return BadRequest(new { message = "Loại phòng không tồn tại." });
+
+        if (await _context.TbPhongs.AnyAsync(x => x.KyHieu == kyHieu))
             return BadRequest(new { message = "Ký hiệu phòng đã tồn tại." });
 
         var entity = new TbPhong
         {
-            KyHieu = dto.KyHieu,
-            TenPhong = dto.TenPhong,
+            KyHieu = kyHieu,
+            TenPhong = dto.TenPhong.Trim(),
             MaToa = dto.MaToa,
             MaLoai = dto.MaLoai,
             Tang = dto.Tang,
             SucChua = dto.SucChua,
             TrangThai = dto.TrangThai,
-            HinhAnhUrl = dto.HinhAnhUrl,
-            MoTa = dto.MoTa
+            HinhAnhUrl = string.IsNullOrWhiteSpace(dto.HinhAnhUrl) ? null : dto.HinhAnhUrl.Trim(),
+            MoTa = string.IsNullOrWhiteSpace(dto.MoTa) ? null : dto.MoTa.Trim()
         };
 
         _context.TbPhongs.Add(entity);
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Thêm phòng thành công", id = entity.MaPhong });
+        return StatusCode(201, new { message = "Thêm phòng thành công.", id = entity.MaPhong });
     }
 
-    // 4. Cập nhật thông tin phòng
     [HttpPut("{id}")]
     [Authorize(Roles = "Admin,Manager")]
     public async Task<IActionResult> Update(int id, [FromBody] PhongCreateUpdateDto dto)
     {
+        var kyHieu = dto.KyHieu.Trim();
+        if (!ValidRoomStatuses.Contains(dto.TrangThai))
+            return BadRequest(new { message = "Trạng thái phòng chỉ chấp nhận 'HoatDong' hoặc 'BaoTri'." });
+
         var entity = await _context.TbPhongs.FindAsync(id);
         if (entity == null) return NotFound(new { message = "Không tìm thấy phòng." });
 
-        // Kiểm tra trùng ký hiệu với phòng khác
-        if (await _context.TbPhongs.AnyAsync(x => x.KyHieu == dto.KyHieu && x.MaPhong != id))
+        if (!await _context.TbToanhas.AnyAsync(t => t.MaToa == dto.MaToa))
+            return BadRequest(new { message = "Tòa nhà không tồn tại." });
+
+        if (!await _context.TbLoaiphongs.AnyAsync(l => l.MaLoai == dto.MaLoai))
+            return BadRequest(new { message = "Loại phòng không tồn tại." });
+
+        if (await _context.TbPhongs.AnyAsync(x => x.KyHieu == kyHieu && x.MaPhong != id))
             return BadRequest(new { message = "Ký hiệu phòng đã tồn tại ở phòng khác." });
 
-        entity.KyHieu = dto.KyHieu;
-        entity.TenPhong = dto.TenPhong;
+        entity.KyHieu = kyHieu;
+        entity.TenPhong = dto.TenPhong.Trim();
         entity.MaToa = dto.MaToa;
         entity.MaLoai = dto.MaLoai;
         entity.Tang = dto.Tang;
         entity.SucChua = dto.SucChua;
         entity.TrangThai = dto.TrangThai;
-        entity.HinhAnhUrl = dto.HinhAnhUrl;
-        entity.MoTa = dto.MoTa;
+        entity.HinhAnhUrl = string.IsNullOrWhiteSpace(dto.HinhAnhUrl) ? null : dto.HinhAnhUrl.Trim();
+        entity.MoTa = string.IsNullOrWhiteSpace(dto.MoTa) ? null : dto.MoTa.Trim();
 
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Cập nhật thành công" });
+        return Ok(new { message = "Cập nhật phòng thành công." });
     }
 
-    // 5. Xóa phòng
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin,Manager")]
     public async Task<IActionResult> Delete(int id)
@@ -215,16 +350,11 @@ public class RoomsController : ControllerBase
         if (entity.TbLichdats.Any())
             return BadRequest(new { message = "Không thể xóa phòng đã có lịch đặt." });
 
-        // Xóa các thiết bị liên kết trước khi xóa phòng
         _context.TbPhongThietbis.RemoveRange(entity.TbPhongThietbis);
-
         _context.TbPhongs.Remove(entity);
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Xóa phòng thành công" });
+        return Ok(new { message = "Xóa phòng thành công." });
     }
-
-    // 6. Gán thiết bị cho phòng
-    public class GanThietBiDto { public int MaTB { get; set; } public int SoLuong { get; set; } }
 
     [HttpPost("{id}/thietbi")]
     [Authorize(Roles = "Admin,Manager")]
@@ -244,6 +374,6 @@ public class RoomsController : ControllerBase
             _context.TbPhongThietbis.Add(new TbPhongThietbi { MaPhong = id, MaTb = dto.MaTB, SoLuong = dto.SoLuong });
 
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Gán thiết bị thành công" });
+        return Ok(new { message = "Gán thiết bị thành công." });
     }
 }

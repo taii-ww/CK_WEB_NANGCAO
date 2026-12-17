@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.WebUtilities;
+using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
 using SpaceBook.Web.Helpers;
 using SpaceBook.Web.Models;
 
@@ -8,58 +9,102 @@ namespace SpaceBook.Web.Controllers;
 public class SearchController : Controller
 {
     private readonly IHttpClientFactory _httpClientFactory;
-    public SearchController(IHttpClientFactory httpClientFactory) => _httpClientFactory = httpClientFactory;
 
-    public static string Query(RoomSearchCriteria criteria)
+    public SearchController(IHttpClientFactory httpClientFactory)
     {
-        var values = new List<KeyValuePair<string, string?>>();
-        void Add(string key, string? value) { if (!string.IsNullOrEmpty(value)) values.Add(new(key, value)); }
-        Add("ngay", criteria.Ngay);
-        Add("gioBatDau", criteria.GioBatDau);
-        Add("gioKetThuc", criteria.GioKetThuc);
-        Add("soNguoi", criteria.SoNguoi?.ToString());
-        Add("maToa", criteria.MaToa?.ToString());
-        Add("maLoai", criteria.MaLoai?.ToString());
-        foreach (var id in criteria.MaTB) Add("maTB", id.ToString());
-        Add("sapXep", criteria.SapXep);
-        return QueryHelpers.AddQueryString("", values);
+        _httpClientFactory = httpClientFactory;
+    }
+
+    public static string Query(RoomSearchCriteria c)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(c.Ngay)) parts.Add($"Ngay={Uri.EscapeDataString(c.Ngay)}");
+        if (!string.IsNullOrWhiteSpace(c.GioBatDau)) parts.Add($"GioBatDau={Uri.EscapeDataString(c.GioBatDau)}");
+        if (!string.IsNullOrWhiteSpace(c.GioKetThuc)) parts.Add($"GioKetThuc={Uri.EscapeDataString(c.GioKetThuc)}");
+        if (c.SoNguoi.HasValue && c.SoNguoi.Value > 0) parts.Add($"SoNguoi={c.SoNguoi.Value}");
+        if (c.MaToa.HasValue && c.MaToa.Value > 0) parts.Add($"MaToa={c.MaToa.Value}");
+        if (c.MaLoai.HasValue && c.MaLoai.Value > 0) parts.Add($"MaLoai={c.MaLoai.Value}");
+        if (!string.IsNullOrWhiteSpace(c.SapXep)) parts.Add($"SapXep={Uri.EscapeDataString(c.SapXep)}");
+        if (c.MaTB != null)
+        {
+            foreach (var id in c.MaTB.Distinct())
+                parts.Add($"MaTB={id}");
+        }
+        return parts.Count > 0 ? "?" + string.Join("&", parts) : "";
+    }
+
+    private static async Task<string> ReadApiMessageAsync(HttpResponseMessage response, string fallback)
+    {
+        try
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            if (string.IsNullOrWhiteSpace(body)) return fallback;
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("message", out var msg) && !string.IsNullOrWhiteSpace(msg.GetString()))
+                return msg.GetString()!;
+        }
+        catch { }
+        return fallback;
     }
 
     public async Task<IActionResult> Index([FromQuery] RoomSearchCriteria criteria)
     {
-        var model = new RoomSearchViewModel { Criteria = criteria };
+        ViewData["Title"] = "Tìm kiếm phòng";
+        criteria ??= new RoomSearchCriteria();
+
+        var vm = new RoomSearchViewModel { Criteria = criteria };
         var client = _httpClientFactory.CreateClient("SpaceBookAPI");
         client.AddJwtToken(HttpContext.Session);
+
         try
         {
-            model.Options = await client.GetFromJsonAsync<RoomSearchOptions>("api/rooms/search-options") ?? new();
-            if (!ModelState.IsValid || (criteria.SoNguoi.HasValue && criteria.SoNguoi < 1) ||
-                ((criteria.Ngay != null || criteria.GioBatDau != null || criteria.GioKetThuc != null) &&
-                 (!DateTime.TryParseExact(criteria.Ngay, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out _) ||
-                  !TimeSpan.TryParse(criteria.GioBatDau, out var start) || !TimeSpan.TryParse(criteria.GioKetThuc, out var end) || start >= end)))
+            var optRes = await client.GetAsync("api/rooms/options");
+            if (optRes.StatusCode == HttpStatusCode.Unauthorized)
             {
-                model.Error = "Vui lòng nhập ngày, giờ bắt đầu, giờ kết thúc hợp lệ và số người lớn hơn 0.";
-                return View(model);
+                HttpContext.Session.Clear();
+                return RedirectToAction("Login", "Auth");
             }
-            var parameters = new List<KeyValuePair<string, string?>>();
-            void Add(string key, string? value) { if (!string.IsNullOrEmpty(value)) parameters.Add(new(key, value)); }
-            if (!string.IsNullOrEmpty(criteria.Ngay))
+            if (optRes.IsSuccessStatusCode)
+                vm.Options = await optRes.Content.ReadFromJsonAsync<RoomSearchOptions>() ?? new RoomSearchOptions();
+
+            var queryParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(criteria.Ngay)) queryParts.Add($"ngay={Uri.EscapeDataString(criteria.Ngay)}");
+            if (!string.IsNullOrWhiteSpace(criteria.GioBatDau)) queryParts.Add($"gioBatDau={Uri.EscapeDataString(criteria.GioBatDau)}");
+            if (!string.IsNullOrWhiteSpace(criteria.GioKetThuc)) queryParts.Add($"gioKetThuc={Uri.EscapeDataString(criteria.GioKetThuc)}");
+            if (criteria.SoNguoi.HasValue && criteria.SoNguoi.Value > 0) queryParts.Add($"soNguoi={criteria.SoNguoi.Value}");
+            if (criteria.MaToa.HasValue && criteria.MaToa.Value > 0) queryParts.Add($"maToa={criteria.MaToa.Value}");
+            if (criteria.MaLoai.HasValue && criteria.MaLoai.Value > 0) queryParts.Add($"maLoai={criteria.MaLoai.Value}");
+            if (!string.IsNullOrWhiteSpace(criteria.SapXep)) queryParts.Add($"sapXep={Uri.EscapeDataString(criteria.SapXep)}");
+            if (criteria.MaTB != null)
             {
-                Add("thoiGianBatDau", $"{criteria.Ngay}T{criteria.GioBatDau}:00");
-                Add("thoiGianKetThuc", $"{criteria.Ngay}T{criteria.GioKetThuc}:00");
+                foreach (var id in criteria.MaTB.Distinct())
+                    queryParts.Add($"maTB={id}");
             }
-            Add("soNguoi", criteria.SoNguoi?.ToString());
-            Add("maToa", criteria.MaToa?.ToString());
-            Add("maLoai", criteria.MaLoai?.ToString());
-            foreach (var id in criteria.MaTB) Add("maTB", id.ToString());
-            Add("sapXep", criteria.SapXep);
-            var result = await client.GetFromJsonAsync<RoomSearchResponse>(QueryHelpers.AddQueryString("api/rooms/available", parameters));
-            model.Rooms = result?.Items ?? new();
-            model.Total = result?.Total ?? 0;
+
+            var url = queryParts.Count > 0 ? $"api/rooms/search?{string.Join("&", queryParts)}" : "api/rooms/search";
+            var searchRes = await client.GetAsync(url);
+
+            if (searchRes.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                HttpContext.Session.Clear();
+                return RedirectToAction("Login", "Auth");
+            }
+
+            if (!searchRes.IsSuccessStatusCode)
+            {
+                vm.Error = await ReadApiMessageAsync(searchRes, "Không thể tìm kiếm phòng.");
+                return View(vm);
+            }
+
+            var rooms = await searchRes.Content.ReadFromJsonAsync<List<RoomSearchItem>>() ?? new List<RoomSearchItem>();
+            vm.Rooms = rooms;
+            vm.Total = rooms.Count;
+            return View(vm);
         }
-        catch (HttpRequestException) { model.Error = "Không thể tải dữ liệu tìm phòng từ API."; }
-        catch (System.Text.Json.JsonException) { model.Error = "Dữ liệu tìm phòng từ API không hợp lệ."; }
-        catch (TaskCanceledException) { model.Error = "Yêu cầu tải dữ liệu tìm phòng đã hết thời gian."; }
-        return View(model);
+        catch
+        {
+            vm.Error = "Không thể kết nối tới máy chủ API.";
+            return View(vm);
+        }
     }
 }

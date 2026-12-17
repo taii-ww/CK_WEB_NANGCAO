@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -13,9 +13,15 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped<SpaceBook.API.Services.IRoomForecastService, SpaceBook.API.Services.RoomForecastService>();
 
-// Cấu hình JWT Authentication
-var jwtKey = builder.Configuration["Jwt:Key"]!;
+// Cấu hình JWT Authentication (lấy từ User Secrets / biến môi trường Jwt__Key)
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Chưa cấu hình Jwt:Key hợp lệ (tối thiểu 32 ký tự). Hãy chạy: dotnet user-secrets set \"Jwt:Key\" \"<secret-key-toi-thieu-32-ky-tu>\" --project SpaceBook.API");
+}
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

@@ -30,18 +30,18 @@
 - **Hoàn thành khi:** đối chiếu số liệu với dữ liệu DB cho các bộ lọc và trường hợp rỗng; đổi khoảng thời gian làm thay đổi kết quả, xuất được file, không còn biểu đồ/KPI hard-code.
 
 ## TASK-04 — Dự báo AI từ giao diện báo cáo
-- [ ] Xác nhận yêu cầu FastTree hay C4.5 trước khi làm sâu; chuẩn bị dữ liệu lịch sử hoặc sinh dữ liệu mẫu có ghi rõ nguồn, chia tập huấn luyện/kiểm tra.
-- [ ] API Admin huấn luyện, lưu mô hình và dự báo tuần tới bằng ML.NET/FastTree nếu được chấp thuận; đo Accuracy trên tập kiểm tra, cung cấp kết quả và thông tin mô hình cho báo cáo.
-- [ ] `Analytics/Index`: nút huấn luyện lại gọi API qua MVC, hiển thị trạng thái/lỗi; thay các dự báo, độ tin cậy/gợi ý mẫu bằng kết quả thực hoặc trạng thái chưa có mô hình. Sửa liên kết `AIForecast` chưa có đích sang trang phù hợp hoặc tạo trang theo quyết định thống nhất.
+- [x] Xác nhận dùng ML.NET `FastTreeBinaryTrainer` (phân biệt rõ với C4.5 trong `Docs/TASK-04-ML-Design.md`); chuẩn bị dữ liệu mô phỏng có kiểm soát 20 tuần (`Random(42)`, không ghi vào DB thật, chống Data Leakage) trong `Docs/TASK-04A-data-analysis.md` và `SimulatedBookingDataGenerator.cs`.
+- [x] API Admin huấn luyện (`POST /api/ai/train`), lưu mô hình `.zip` & `model-metrics.json` và dự báo tuần tới (`GET /api/ai/forecast`) bằng ML.NET `FastTree`; đo Accuracy/Precision/Recall/F1/AUC trên tập Test.
+- [x] `Analytics/Index`: tích hợp khu vực AI chỉ dành cho `Admin` (nút huấn luyện lại, hiển thị trạng thái/lỗi/chưa có mô hình, metrics đánh giá, biểu đồ Chart.js dự báo theo ngày, bảng dự báo tuần tới kèm bộ lọc tòa nhà/ngày/mức độ kín). Liên kết sidebar đã trỏ về `Analytics/Index` từ Đợt 1A.
 - **Hoàn thành khi:** Admin huấn luyện và xem được dự báo từ dữ liệu thật/mẫu được ghi rõ; có kết quả đánh giá, xử lý chưa đủ dữ liệu/chưa có mô hình và từ chối người không có quyền.
 
 ## TASK-05 — Cài đặt hệ thống
-- [ ] Thống nhất với Tài schema và quy tắc cho số ngày đặt trước, thời hạn hủy, giờ mở/đóng và bật/tắt thông báo trong `Settings/Index`; xác định rõ cách áp dụng và vai trò được sửa.
-- [ ] Xây dựng API đọc/lưu cấu hình, validation và phân quyền; form MVC tải/lưu thật, thông báo kết quả, không chỉ toast. Phối hợp Tài áp dụng các quy tắc đã thống nhất vào đặt/hủy và phối hợp TASK-02 cho thông báo.
+- [x] Thống nhất từ schema `tbCAIDAT` (5 cột: `SoNgayDatTruocToiDa`, `SoGioHuyTruoc`, `GioMoCua`, `GioDongCua`, `GuiThongBaoDuyet`); chỉ `Admin` được xem/sửa. Quy tắc `SoNgayDatTruocToiDa`, `GioMoCua`, `GioDongCua` đã áp dụng vào `POST /api/lichdat` và `AnalyticsController`; `GuiThongBaoDuyet` đã áp dụng trong `RequestsController`. *(Riêng `SoGioHuyTruoc` cần phối hợp Tài áp dụng khi triển khai/khôi phục endpoint hủy lịch ở TASK-05).*
+- [x] Xây dựng API `GET`/`PUT /api/settings` (`SettingsController.cs`, `CaiDatDTOs.cs`), validation và phân quyền `Admin`; form MVC `SettingsController` + `Settings/Index.cshtml` tải/lưu thật qua `IHttpClientFactory`, hiển thị thông báo kết quả.
 - **Hoàn thành khi:** lưu rồi tải lại vẫn còn cấu hình, đầu vào không hợp lệ bị từ chối và các quy tắc được thống nhất có hiệu lực trong luồng tương ứng.
 
 ## TASK-06 — Kiểm thử, báo cáo và bảo vệ
-- [ ] Viết và chạy Postman collection cho xét duyệt, lịch sử, thông báo, thống kê, AI và cài đặt; kiểm tra dữ liệu hợp lệ/sai, quyền sở hữu, `401/403/404`, trạng thái không hợp lệ và các luồng lỗi.
-- [ ] Sau khi merge, cùng Tài chạy lại collection hai cụm và demo end-to-end trên DB seed: đăng nhập → tìm/đặt → duyệt/từ chối → lịch cá nhân/thông báo → thống kê/dự báo; ghi và phân công sửa lỗi.
+- [x] Viết Postman collection (`Docs/SpaceBook-Khoa-API.postman_collection.json`) và chạy kiểm thử tích hợp cho xét duyệt, lịch sử, thông báo, thống kê, AI và cài đặt (`Docs/TEST-REPORT.md`); kiểm tra `200/201/400/401/403/404/409`, quyền sở hữu và trường hợp API tắt.
+- [x] Chạy kiểm thử luồng tích hợp E2E trên DB `dbQUANLYPHONG`: đăng nhập → tìm/đặt → duyệt → lịch sử/thông báo → thống kê/dự báo/cài đặt (còn ghi nhận bước `MyBookings`/`Calendar` chờ hoàn thiện ở TASK-05 của Tài).
 - [ ] Chủ trì báo cáo và slide: tên đề tài, use case tổng quát/phân rã theo UI đã hoàn thiện, ERD thực tế, API/MVC, kiểm thử, AI và Accuracy, ghi rõ dữ liệu mẫu; chuẩn bị tài khoản và kịch bản bảo vệ cùng Tài.
 - **Hoàn thành khi:** có kết quả test ghi rõ đạt/chưa đạt, demo tích hợp chạy được, báo cáo/slide khớp sản phẩm và các giới hạn còn lại được nêu rõ.

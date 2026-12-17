@@ -1,0 +1,17 @@
+{
+  "Algorithm": "ML.NET FastTreeBinaryTrainer (Gradient Boosted Decision Trees)",
+  "DataSource": "D\u1EEF li\u1EC7u m\u00F4 ph\u1ECFng c\u00F3 ki\u1EC3m so\u00E1t 20 tu\u1EA7n (Seed=42) d\u1EF1a tr\u00EAn danh m\u1EE5c 10 ph\u00F2ng ho\u1EA1t \u0111\u1ED9ng th\u1EF1c t\u1EBF trong SQL Server; kh\u00F4ng ghi v\u00E0o b\u1EA3ng nghi\u1EC7p v\u1EE5.",
+  "RandomSeed": 42,
+  "TrainedAt": "2026-12-18T01:17:57.5211725+07:00",
+  "Accuracy": 0.8714,
+  "PositivePrecision": 0.8987,
+  "PositiveRecall": 0.8943,
+  "F1Score": 0.8965,
+  "AreaUnderRocCurve": 0.9621,
+  "TrainCount": 5880,
+  "TestCount": 1960,
+  "TrainHighRatio": 62.36,
+  "TrainLowRatio": 37.64,
+  "TestHighRatio": 62.24,
+  "TestLowRatio": 37.76
+}

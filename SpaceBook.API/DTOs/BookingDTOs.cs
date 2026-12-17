@@ -4,42 +4,40 @@ namespace SpaceBook.API.DTOs;
 
 public class LichDatCreateDto
 {
-    [Range(1, int.MaxValue)] public int MaPhong { get; set; }
-    [Required] public DateTime? ThoiGianBatDau { get; set; }
-    [Required] public DateTime? ThoiGianKetThuc { get; set; }
-    [Range(1, int.MaxValue)] public int SoNguoi { get; set; }
-    [Required, StringLength(500)] public string MucDich { get; set; } = null!;
-    [StringLength(1000)] public string? GhiChu { get; set; }
+    [Required(ErrorMessage = "Phòng là bắt buộc.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Mã phòng không hợp lệ.")]
+    public int MaPhong { get; set; }
+
+    [Required(ErrorMessage = "Thời gian bắt đầu là bắt buộc.")]
+    public DateTime ThoiGianBatDau { get; set; }
+
+    [Required(ErrorMessage = "Thời gian kết thúc là bắt buộc.")]
+    public DateTime ThoiGianKetThuc { get; set; }
+
+    [Required(ErrorMessage = "Số người tham gia là bắt buộc.")]
+    [Range(1, 1000, ErrorMessage = "Số người tham gia phải từ 1 đến 1000.")]
+    public int SoNguoi { get; set; }
+
+    [Required(ErrorMessage = "Mục đích sử dụng là bắt buộc.")]
+    [MaxLength(500, ErrorMessage = "Mục đích tối đa 500 ký tự.")]
+    public string MucDich { get; set; } = null!;
+
+    [MaxLength(1000, ErrorMessage = "Ghi chú tối đa 1000 ký tự.")]
+    public string? GhiChu { get; set; }
 }
 
-public class LichDatCaNhanDto
+public class LichDatResponseDto
 {
     public int MaLich { get; set; }
     public int MaPhong { get; set; }
+    public string KyHieuPhong { get; set; } = null!;
     public string TenPhong { get; set; } = null!;
-    public string KyHieu { get; set; } = null!;
-    public int MaToa { get; set; }
-    public string TenToa { get; set; } = null!;
-    public string TenToaNha => TenToa;
+    public int MaND { get; set; }
     public DateTime ThoiGianBatDau { get; set; }
     public DateTime ThoiGianKetThuc { get; set; }
     public int SoNguoi { get; set; }
     public string MucDich { get; set; } = null!;
     public string? GhiChu { get; set; }
     public string TrangThai { get; set; } = null!;
-    public string? LyDoTuChoi { get; set; }
     public DateTime NgayTao { get; set; }
-}
-
-public class ThietBiPhongDto
-{
-    public int MaTB { get; set; }
-    public string TenTB { get; set; } = null!;
-    public int SoLuong { get; set; }
-}
-
-public class KhoangBanDto
-{
-    public DateTime ThoiGianBatDau { get; set; }
-    public DateTime ThoiGianKetThuc { get; set; }
 }
