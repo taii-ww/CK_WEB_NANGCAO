@@ -3,8 +3,8 @@
 - **Tài liệu đặc tả gốc:** `Docs/Function_Tech_LTW.txt` *(Lưu ý: danh sách chức năng ở Phần 3 là đề xuất ban đầu, có thể điều chỉnh linh hoạt trong quá trình làm)*
 - **Cập nhật lần cuối:** 2026-12-02 (chấp nhận bản sửa task-02/task-03, châm chước quên MK + Remember Me)
 - **Giai đoạn hiện tại:** Giai đoạn 2 - Lõi nghiệp vụ (auth + phòng/danh mục đã xong code, chờ kiểm thử thủ công)
-- **Đang thực hiện:** TASK-02 và TASK-03 đã tick `[x]` trong `Docs/Task/Tai.md` sau bản sửa (build đạt, `UpdateProfile`, CRUD + tìm kiếm phòng/danh mục, sửa/xóa, gán thiết bị). Còn nợ kiểm thử thủ công và vài điểm vệ sinh code.
-- **Bước tiếp theo:** Kiểm thử thủ công luồng đăng nhập/khóa/quyền và CRUD phòng/danh mục; sau đó làm TASK-04 (tìm phòng + đặt phòng).
+- **Đang thực hiện:** TASK-05: đã nối lịch cá nhân, lịch sử, hủy và Calendar; còn kiểm thử giao diện đầu-cuối.
+- **Bước tiếp theo:** Kiểm thử giao diện, các mốc thời gian và tích hợp duyệt/thông báo khi phần Khoa hoàn thành.
 
 ---
 
@@ -23,8 +23,8 @@
 - [x] Cấu hình JWT Bearer + `BCrypt.Net-Next` (Đăng ký, Đăng nhập, Đổi mật khẩu, cập nhật hồ sơ) — quên mật khẩu và Remember Me giữ mức đơn giản theo quyết định châm chước
 - [x] API Quản lý Người dùng (Admin: danh sách, phân quyền, khóa/mở) — list/create/khóa mềm + đổi vai trò/trạng thái; chưa có mở khóa riêng
 - [x] API Quản lý Phòng & Thiết bị (CRUD, trạng thái, gán thiết bị, tìm kiếm/lọc phòng) — phân trang và lọc server-side cho catalog/users còn nợ
-- [ ] API Đặt phòng (`POST /api/lichdat`) kèm kiểm tra trùng lịch (`409 Conflict`), chặn quá khứ & phòng bảo trì — **chưa có**
-- [ ] API Lịch đặt cá nhân & Hủy lịch trước giờ — **chưa có**
+- [x] API Đặt phòng (`POST /api/lichdat`) kiểm tra trùng lịch (`409 Conflict`), quá khứ, sức chứa, phòng bảo trì; transaction Serializable.
+- [x] API lịch cá nhân, lọc, chi tiết và hủy trước giờ theo chủ lịch; trạng thái hoàn thành tính động.
 - [ ] API Duyệt / Từ chối lịch (Admin) + ghi `tbLICHSUDUYET` + tạo `tbTHONGBAO` — **chưa có**
 - [ ] API Thông báo (lấy danh sách, đánh dấu đã đọc) — **chưa có**
 
@@ -63,6 +63,8 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-17:** TASK-05: bổ sung API lịch cá nhân/hủy và MVC MyBookings, History, Calendar. Build đạt; test API xem, lọc, hủy đúng chủ, chặn người khác và lịch riêng tư; đã xóa lịch test 1002–1004. Chưa kiểm thử giao diện đầu-cuối.
+- **2026-12-17:** TASK-04: thêm API tìm phòng/khả dụng, đặt phòng và DTO; nối MVC Search, Rooms/Detail, Booking. Build đạt; test API thành công, trùng, giờ sai, vượt sức chứa, chạm biên và đặt đồng thời; chưa kiểm thử giao diện đầu-cuối, lịch cá nhân vẫn là mẫu.
 - **2026-12-02:** Chấp nhận bản sửa task-02/task-03 (chưa commit): thêm `PUT api/auth/profile`, CRUD + tìm kiếm phòng/danh mục, sửa/xóa, gán thiết bị; build đạt. Tick `[x]` TASK-02/TASK-03 trong `Docs/Task/Tai.md` với ghi chú châm chước quên MK + Remember Me và các điểm vệ sinh code còn lại.
 - **2026-12-02:** Rà soát commit task-02 (`1a13155`) và task-03 (`7f5e555`): build đạt, JWT/BCrypt/API phòng-danh mục-người dùng và MVC login/danh sách đã chạy thật; nhưng chưa đủ điều kiện nghiệm thu `Tai.md` (thiếu cập nhật hồ sơ, quên mật khẩu, sửa/xóa phòng và sửa/tìm kiếm/phân trang danh mục). Giữ nguyên checkbox `Tai.md`, chỉ cập nhật hiện trạng `PROGRESS.md`, chưa tick hoàn thành.
 - **2026-12-02:** Theo yêu cầu, chốt thiết kế CSDL đã triển khai mà không chờ thống nhất; đánh dấu hoàn thành mục ERD/script, bỏ yêu cầu bàn giao riêng. Hướng dẫn và thiết kế tiếp tục lưu trong `Docs`; API nghiệp vụ và phân quyền chưa được triển khai.

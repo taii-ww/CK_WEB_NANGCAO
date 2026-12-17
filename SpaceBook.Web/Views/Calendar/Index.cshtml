@@ -1,4 +1,5 @@
-﻿@{
+﻿@model SpaceBook.Web.Models.CalendarViewModel
+@{
     ViewData["Title"] = "Lịch sử dụng phòng";
 }
 
@@ -17,22 +18,28 @@
             <button class="btn-sb" id="btn-today">Hôm nay</button>
             <button class="btn-sb" id="btn-next">›</button>
         </div>
-        <h2 style="margin:0; font-size:14px; flex:1;" id="calendar-title">Tháng 10, 2024</h2>
+        <h2 style="margin:0; font-size:14px; flex:1;" id="calendar-title"></h2>
 
-        <select style="width:auto; font-size:10px; padding:7px 9px;">
-            <option>Tất cả tòa nhà</option>
-            <option>Tòa A</option>
-            <option>Tòa B</option>
+        <select id="calendar-building" aria-label="Lọc theo tòa nhà" style="width:auto; font-size:10px; padding:7px 9px;">
+            <option value="">Tất cả tòa nhà</option>
+            @foreach (var toa in Model.ToaNha)
+            {
+                <option value="@toa.MaToa">@toa.TenToa</option>
+            }
         </select>
 
         <div style="display:flex; background:#f2f5fa; border-radius:6px; padding:3px;">
-            <button class="btn-sb" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('dayGridDay')">Ngày</button>
-            <button class="btn-sb" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('timeGridWeek')">Tuần</button>
-            <button class="btn-sb primary" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('dayGridMonth')">Tháng</button>
+            <button class="btn-sb" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('dayGridDay', this)">Ngày</button>
+            <button class="btn-sb" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('timeGridWeek', this)">Tuần</button>
+            <button class="btn-sb primary" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('dayGridMonth', this)">Tháng</button>
         </div>
     </div>
 
-    <!-- Vùng chứa FullCalendar -->
+    @if (Model.Error != null)
+    {
+        <div class="alert alert-warning" role="alert">@Model.Error</div>
+    }
+    <div id="calendar-error" class="alert alert-danger" role="alert" hidden></div>
     <div style="padding: 20px;">
         <div id="calendar"></div>
     </div>
@@ -116,33 +123,35 @@
         document.addEventListener('DOMContentLoaded', function () {
             var calendarEl = document.getElementById('calendar');
 
-            // Dữ liệu mẫu (Sau này sẽ gọi từ API)
-            var events = [
-                { title: 'A101 - Học nhóm Web', start: '2024-10-24T08:00:00', end: '2024-10-24T10:00:00', className: 'ev-approved', extendedProps: { room: 'A101', name: 'Nguyễn Văn An' } },
-                { title: 'B101 - Hội thảo NCKH', start: '2024-10-24T09:00:00', end: '2024-10-24T11:30:00', className: 'ev-pending', extendedProps: { room: 'B101', name: 'Trần Thị Minh' } },
-                { title: 'A201 - Thực hành CSDL', start: '2024-10-25T13:00:00', end: '2024-10-25T15:00:00', className: 'ev-approved', extendedProps: { room: 'A201', name: 'Lê Hoàng Nam' } },
-                { title: 'C301 - Sinh hoạt CLB', start: '2024-10-26T14:00:00', end: '2024-10-26T16:00:00', className: 'ev-rejected', extendedProps: { room: 'C301', name: 'Phạm Thị Hà' } }
-            ];
-
+            var error = document.getElementById('calendar-error');
+            var building = document.getElementById('calendar-building');
             var calendar = new FullCalendar.Calendar(calendarEl, {
-                initialView: 'dayGridMonth', // Mặc định hiển thị Tháng
-                initialDate: '2024-10-24',
-                headerToolbar: false, // Tắt toolbar mặc định vì đã tự làm ở trên
-                events: events,
+                initialView: 'dayGridMonth',
+                locale: 'vi',
+                headerToolbar: false,
+                events: {
+                    url: '@Url.Action("Events", "Calendar")',
+                    extraParams: function () { return { maToa: building.value }; },
+                    failure: function () {
+                        error.textContent = 'Không thể tải lịch sử dụng phòng. Vui lòng thử lại.';
+                        error.hidden = false;
+                    },
+                    success: function (events) { error.hidden = true; return events; }
+                },
                 height: 'auto',
-                eventClick: function (info) {
-                    alert('Chi tiết lịch đặt:\n' + info.event.title + '\nNgười đặt: ' + info.event.extendedProps.name);
+                datesSet: function (info) {
+                    document.getElementById('calendar-title').innerText = info.view.title;
                 }
             });
+            building.addEventListener('change', function () { calendar.refetchEvents(); });
 
             calendar.render();
 
             // Xử lý nút chuyển đổi tháng/tuần/ngày
-            window.changeView = function (viewName) {
+            window.changeView = function (viewName, button) {
                 calendar.changeView(viewName);
-                // Cập nhật lại giao diện nút bấm (giả lập active)
-                document.querySelectorAll('#calendar-buttons ~ div button').forEach(b => b.classList.remove('primary'));
-                event.target.classList.add('primary');
+                button.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
+                button.classList.add('primary');
             };
 
             // Xử lý nút điều hướng
