@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SpaceBook.API.DTOs;
 using SpaceBook.API.Models;
@@ -9,125 +10,124 @@ using SpaceBook.API.Models;
 namespace SpaceBook.API.Controllers;
 
 [ApiController]
-[Route("api/lichdat")]
+[Route("api/[controller]")]
 [Authorize]
 public class LichDatController : ControllerBase
 {
     private readonly AppDbContext _context;
-    public LichDatController(AppDbContext context) => _context = context;
 
-    private int? CurrentUserId => int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) && id > 0 ? id : null;
-
-    private IQueryable<LichDatCaNhanDto> PersonalBookings(int maNd) =>
-        _context.TbLichdats.AsNoTracking().Where(x => x.MaNd == maNd).Select(x => new LichDatCaNhanDto
-        {
-            MaLich = x.MaLich, MaPhong = x.MaPhong, TenPhong = x.MaPhongNavigation.TenPhong,
-            KyHieu = x.MaPhongNavigation.KyHieu, MaToa = x.MaPhongNavigation.MaToa,
-            TenToa = x.MaPhongNavigation.MaToaNavigation.TenToa,
-            ThoiGianBatDau = x.ThoiGianBatDau, ThoiGianKetThuc = x.ThoiGianKetThuc,
-            SoNguoi = x.SoNguoi, MucDich = x.MucDich, GhiChu = x.GhiChu,
-            TrangThai = x.TrangThai == "DaDuyet" && x.ThoiGianKetThuc <= DateTime.Now ? "HoanThanh" : x.TrangThai,
-            LyDoTuChoi = x.LyDoTuChoi, NgayTao = x.NgayTao
-        });
-
-    [HttpGet("mine")]
-    public async Task<IActionResult> Mine([FromQuery] string? search, [FromQuery] int? maToa,
-        [FromQuery] string? trangThai, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+    public LichDatController(AppDbContext context)
     {
-        if (CurrentUserId is not int maNd) return Unauthorized();
-        if (page < 1 || pageSize < 1 || pageSize > 100 || (long)(page - 1) * pageSize > int.MaxValue)
-            return BadRequest(new { message = "Phân trang không hợp lệ." });
-        var query = PersonalBookings(maNd);
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            search = search.Trim();
-            query = query.Where(x => x.TenPhong.Contains(search) || x.KyHieu.Contains(search) || x.MaLich.ToString().Contains(search));
-        }
-        if (maToa.HasValue) query = query.Where(x => x.MaToa == maToa.Value);
-        if (!string.IsNullOrWhiteSpace(trangThai)) query = query.Where(x => x.TrangThai == trangThai);
-        var totalCount = await query.CountAsync();
-        var items = await query.OrderByDescending(x => x.ThoiGianBatDau).ThenByDescending(x => x.MaLich)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        return Ok(new { items, totalCount, page, pageSize });
-    }
-
-    [HttpGet("mine/{id:int}")]
-    public async Task<IActionResult> MineDetail(int id)
-    {
-        if (CurrentUserId is not int maNd) return Unauthorized();
-        var booking = await PersonalBookings(maNd).SingleOrDefaultAsync(x => x.MaLich == id);
-        return booking == null ? NotFound() : Ok(booking);
-    }
-
-    [HttpPut("{id:int}/cancel")]
-    public async Task<IActionResult> Cancel(int id)
-    {
-        if (CurrentUserId is not int maNd) return Unauthorized();
-        var affected = await _context.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE dbo.tbLICHDAT SET TrangThai = 'Huy' WHERE MaLich = {id} AND MaND = {maNd} AND TrangThai IN ('ChoDuyet', 'DaDuyet') AND ThoiGianBatDau > GETDATE()");
-        if (affected > 0) return NoContent();
-        return await _context.TbLichdats.AnyAsync(x => x.MaLich == id && x.MaNd == maNd)
-            ? Conflict(new { message = "Lịch không thể hủy ở trạng thái hoặc thời điểm hiện tại." }) : NotFound();
-    }
-
-    [HttpGet("calendar")]
-    public async Task<IActionResult> Calendar([FromQuery] DateTime? start, [FromQuery] DateTime? end, [FromQuery] int? maToa)
-    {
-        if (CurrentUserId is not int maNd) return Unauthorized();
-        if (!start.HasValue || !end.HasValue || start.Value.Kind != DateTimeKind.Unspecified ||
-            end.Value.Kind != DateTimeKind.Unspecified || start >= end)
-            return BadRequest(new { message = "Khoảng thời gian không hợp lệ; sử dụng giờ địa phương không kèm múi giờ." });
-        var query = PersonalBookings(maNd).Where(x => x.ThoiGianBatDau < end.Value && x.ThoiGianKetThuc > start.Value);
-        if (maToa.HasValue) query = query.Where(x => x.MaToa == maToa.Value);
-        var events = await query.OrderBy(x => x.ThoiGianBatDau).Select(x => new
-        {
-            x.MaLich, x.MaPhong, x.TenPhong, x.KyHieu, x.MaToa, x.TenToa,
-            x.ThoiGianBatDau, x.ThoiGianKetThuc, x.TrangThai
-        }).ToListAsync();
-        return Ok(events);
+        _context = context;
     }
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] LichDatCreateDto dto)
     {
-        if (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var maNd) || maNd <= 0)
-            return Unauthorized();
+        var maNdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(maNdClaim) || !int.TryParse(maNdClaim, out var maNd))
+            return Unauthorized(new { message = "Không xác định được tài khoản người đặt." });
 
-        var start = dto.ThoiGianBatDau!.Value;
-        var end = dto.ThoiGianKetThuc!.Value;
-        if (start.Kind != DateTimeKind.Unspecified || end.Kind != DateTimeKind.Unspecified ||
-            start.Ticks % TimeSpan.TicksPerSecond != 0 || end.Ticks % TimeSpan.TicksPerSecond != 0 ||
-            start <= DateTime.Now || start >= end)
-            return BadRequest(new { message = "Thời gian phải là giờ địa phương không kèm múi giờ, chính xác đến giây, bắt đầu trong tương lai và trước kết thúc." });
+        if (dto.ThoiGianBatDau >= dto.ThoiGianKetThuc)
+            return BadRequest(new { message = "Thời gian bắt đầu phải nhỏ hơn thời gian kết thúc." });
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        // Khóa cập nhật trên phòng tuần tự hóa các yêu cầu đặt cùng phòng trước khi kiểm tra lịch.
-        var room = await _context.TbPhongs.FromSqlInterpolated($"SELECT * FROM dbo.tbPHONG WITH (UPDLOCK, HOLDLOCK) WHERE MaPhong = {dto.MaPhong}")
-            .SingleOrDefaultAsync();
-        if (room == null) return NotFound(new { message = "Không tìm thấy phòng." });
-        if (room.TrangThai != "HoatDong") return BadRequest(new { message = "Phòng đang bảo trì." });
-        if (dto.SoNguoi > room.SucChua) return BadRequest(new { message = "Số người vượt sức chứa phòng." });
-        if (start <= DateTime.Now) return BadRequest(new { message = "Thời gian bắt đầu phải trong tương lai." });
-        if (!await _context.TbNguoidungs.AnyAsync(x => x.MaNd == maNd && x.TrangThai == "HoatDong"))
-            return Unauthorized();
+        if (dto.ThoiGianBatDau <= DateTime.Now)
+            return BadRequest(new { message = "Không thể đặt phòng vào thời gian trong quá khứ." });
 
-        var conflict = await _context.TbLichdats.AnyAsync(x => x.MaPhong == dto.MaPhong &&
-            (x.TrangThai == "ChoDuyet" || x.TrangThai == "DaDuyet") &&
-            start < x.ThoiGianKetThuc && end > x.ThoiGianBatDau);
-        if (conflict) return Conflict(new { message = "Phòng đã có lịch trong khoảng thời gian này." });
+        if (string.IsNullOrWhiteSpace(dto.MucDich))
+            return BadRequest(new { message = "Mục đích sử dụng là bắt buộc." });
 
-        var booking = new TbLichdat
+        // Áp dụng quy tắc từ tbCAIDAT (số ngày đặt trước tối đa, giờ mở/đóng cửa)
+        var caiDat = await _context.TbCaidats.AsNoTracking().FirstOrDefaultAsync(c => c.MaCaiDat == 1);
+        if (caiDat != null)
         {
-            MaPhong = dto.MaPhong, MaNd = maNd, ThoiGianBatDau = start, ThoiGianKetThuc = end,
-            SoNguoi = dto.SoNguoi, MucDich = dto.MucDich.Trim(), GhiChu = dto.GhiChu,
-            TrangThai = "ChoDuyet", NgayTao = DateTime.Now
-        };
-        _context.TbLichdats.Add(booking);
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-        return StatusCode(201, new { maLich = booking.MaLich, maPhong = booking.MaPhong, maND = booking.MaNd,
-            thoiGianBatDau = booking.ThoiGianBatDau, thoiGianKetThuc = booking.ThoiGianKetThuc,
-            soNguoi = booking.SoNguoi, mucDich = booking.MucDich, ghiChu = booking.GhiChu,
-            trangThai = booking.TrangThai, ngayTao = booking.NgayTao });
+            if (dto.ThoiGianBatDau.Date > DateTime.Today.AddDays(caiDat.SoNgayDatTruocToiDa))
+                return BadRequest(new { message = $"Chỉ được đặt phòng trước tối đa {caiDat.SoNgayDatTruocToiDa} ngày." });
+
+            if (dto.ThoiGianBatDau.Date != dto.ThoiGianKetThuc.Date ||
+                dto.ThoiGianBatDau.TimeOfDay < caiDat.GioMoCua ||
+                dto.ThoiGianKetThuc.TimeOfDay > caiDat.GioDongCua)
+            {
+                return BadRequest(new { message = $"Thời gian đặt phòng phải nằm trong giờ hoạt động ({caiDat.GioMoCua:hh\\:mm} - {caiDat.GioDongCua:hh\\:mm}) trong cùng một ngày." });
+            }
+        }
+
+        const int maxRetries = 2;
+        for (int attempt = 0; attempt <= maxRetries; attempt++)
+        {
+            try
+            {
+                // Dùng Serializable transaction để SQL Server khóa phạm vi trên IX_Lich_Phong_ThoiGian,
+                // ngăn hai giao dịch đồng thời cùng kiểm tra và đặt trùng khung giờ.
+                await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+                var phong = await _context.TbPhongs.FirstOrDefaultAsync(p => p.MaPhong == dto.MaPhong);
+                if (phong == null)
+                    return NotFound(new { message = "Không tìm thấy phòng được chọn." });
+
+                if (phong.TrangThai != "HoatDong")
+                    return BadRequest(new { message = "Phòng hiện đang bảo trì, không thể đặt lịch." });
+
+                if (dto.SoNguoi > phong.SucChua)
+                    return BadRequest(new { message = $"Số người tham gia ({dto.SoNguoi}) vượt quá sức chứa của phòng ({phong.SucChua} chỗ)." });
+
+                var isConflict = await _context.TbLichdats.AnyAsync(l =>
+                    l.MaPhong == dto.MaPhong &&
+                    (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet") &&
+                    dto.ThoiGianBatDau < l.ThoiGianKetThuc &&
+                    dto.ThoiGianKetThuc > l.ThoiGianBatDau);
+
+                if (isConflict)
+                    return Conflict(new { message = "Khung giờ này đã có người đặt hoặc đang chờ duyệt. Vui lòng chọn khung giờ khác." });
+
+                var now = DateTime.Now;
+                var entity = new TbLichdat
+                {
+                    MaPhong = dto.MaPhong,
+                    MaNd = maNd,
+                    ThoiGianBatDau = dto.ThoiGianBatDau,
+                    ThoiGianKetThuc = dto.ThoiGianKetThuc,
+                    SoNguoi = dto.SoNguoi,
+                    MucDich = dto.MucDich.Trim(),
+                    GhiChu = string.IsNullOrWhiteSpace(dto.GhiChu) ? null : dto.GhiChu.Trim(),
+                    TrangThai = "ChoDuyet",
+                    LyDoTuChoi = null,
+                    NgayTao = now
+                };
+
+                _context.TbLichdats.Add(entity);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return StatusCode(StatusCodes.Status201Created, new LichDatResponseDto
+                {
+                    MaLich = entity.MaLich,
+                    MaPhong = entity.MaPhong,
+                    KyHieuPhong = phong.KyHieu,
+                    TenPhong = phong.TenPhong,
+                    MaND = entity.MaNd,
+                    ThoiGianBatDau = entity.ThoiGianBatDau,
+                    ThoiGianKetThuc = entity.ThoiGianKetThuc,
+                    SoNguoi = entity.SoNguoi,
+                    MucDich = entity.MucDich,
+                    GhiChu = entity.GhiChu,
+                    TrangThai = entity.TrangThai,
+                    NgayTao = entity.NgayTao
+                });
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException sqlEx && sqlEx.Number == 1205 && attempt < maxRetries)
+            {
+                // Deadlock (1205) khi hai request cạnh tranh cùng khóa phạm vi -> retry để kiểm tra lại trùng lịch
+                _context.ChangeTracker.Clear();
+                await Task.Delay(50 * (attempt + 1));
+            }
+            catch (SqlException sqlEx) when (sqlEx.Number == 1205 && attempt < maxRetries)
+            {
+                _context.ChangeTracker.Clear();
+                await Task.Delay(50 * (attempt + 1));
+            }
+        }
+
+        return Conflict(new { message = "Phòng vừa được người khác đặt trong cùng thời điểm. Vui lòng thử lại." });
     }
 }

@@ -83,6 +83,50 @@ public class RoomsController : Controller
         }
     }
 
+    public async Task<IActionResult> Detail(int id, [FromQuery] RoomSearchCriteria criteria)
+    {
+        ViewData["Title"] = "Chi tiết phòng";
+        criteria ??= new RoomSearchCriteria();
+        if (string.IsNullOrWhiteSpace(criteria.Ngay))
+            criteria.Ngay = DateTime.Today.ToString("yyyy-MM-dd");
+
+        var vm = new RoomDetailViewModel { Criteria = criteria };
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+
+        try
+        {
+            var url = $"api/rooms/{id}?ngay={Uri.EscapeDataString(criteria.Ngay)}";
+            var res = await client.GetAsync(url);
+
+            if (res.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                HttpContext.Session.Clear();
+                return RedirectToAction("Login", "Auth");
+            }
+
+            if (!res.IsSuccessStatusCode)
+            {
+                vm.Error = await ReadApiMessageAsync(res, "Không tìm thấy thông tin phòng.");
+                return View(vm);
+            }
+
+            var detail = await res.Content.ReadFromJsonAsync<RoomDetailApiDto>();
+            if (detail != null)
+            {
+                vm.Room = detail;
+                vm.Equipment = detail.ThietBi;
+                vm.Schedule = detail.LichTrongNgay;
+            }
+            return View(vm);
+        }
+        catch
+        {
+            vm.Error = "Không thể kết nối tới máy chủ API.";
+            return View(vm);
+        }
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(IFormCollection form)

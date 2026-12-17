@@ -32,10 +32,10 @@
 - **Hoàn thành khi:** code CRUD từng danh mục và phòng từ giao diện tới DB đã xong (build đạt); còn cần kiểm thử thủ công các case hợp lệ/sai/không tồn tại và quyền. Lưu ý: `RoomsController.cs` (API) định nghĩa `GanThietBiDto` lồng trong controller — nên tách ra file DTO.
 
 ## TASK-04 — Tìm phòng, xem chi tiết và đặt phòng
-- [ ] `Search/Index`: tìm theo ngày, giờ bắt đầu/kết thúc, số người, tòa nhà, loại phòng và các thiết bị; sắp xếp phù hợp/sức chứa, hiển thị đúng số kết quả, trạng thái trống và lỗi.
-- [ ] API danh sách/chi tiết phòng và khả dụng theo các điều kiện trên; `Rooms/Detail` nhận đúng ID, hiển thị thông tin, thiết bị, lịch theo ngày được chọn, giữ ngữ cảnh quay lại và truyền phòng/tiêu chí sang form đặt.
-- [ ] `Booking/Index`: form ngày, giờ, số người, mục đích, ghi chú; cập nhật tóm tắt theo dữ liệu nhập, validate và gửi thật, phản hồi thành công hoặc lỗi; điều hướng đến lịch/yêu cầu phù hợp với vai trò.
-- [ ] API tạo lịch lấy người đặt từ JWT; chặn quá khứ, bắt đầu >= kết thúc, phòng bảo trì; kiểm tra giao khoảng `batDauMoi < ketThucCu && ketThucMoi > batDauCu` đối với `ChoDuyet`/`DaDuyet`, trả `409` khi trùng. Phối hợp Khoa thống nhất trạng thái và contract lịch.
+- [x] `Search/Index`: tìm theo ngày, giờ bắt đầu/kết thúc, số người, tòa nhà, loại phòng và các thiết bị; sắp xếp phù hợp/sức chứa, hiển thị đúng số kết quả, trạng thái trống và lỗi.
+- [x] API danh sách/chi tiết phòng và khả dụng theo các điều kiện trên (`GET /api/rooms/search`, `GET /api/rooms/options`, `GET /api/rooms/{id}?ngay=...`); `Rooms/Detail` nhận đúng ID, hiển thị thông tin, thiết bị, lịch ẩn danh theo ngày được chọn, giữ ngữ cảnh quay lại và truyền phòng/tiêu chí sang form đặt.
+- [x] `Booking/Index`: form ngày, giờ, số người, mục đích, ghi chú; cập nhật tóm tắt theo dữ liệu nhập, validate và gửi thật qua `IHttpClientFactory`, phản hồi `400/401/403/404/409` hoặc thành công (trạng thái `ChoDuyet`); điều hướng đến `Requests/Index` (Admin/Manager) hoặc `MyBookings/Index` (GV/SV).
+- [x] API tạo lịch (`POST /api/lichdat`) lấy người đặt từ JWT; chặn quá khứ, bắt đầu >= kết thúc, phòng bảo trì, vượt sức chứa; kiểm tra giao khoảng `batDauMoi < ketThucCu && ketThucMoi > batDauCu` đối với `ChoDuyet`/`DaDuyet`, trả `409` khi trùng; dùng `IsolationLevel.Serializable` + retry deadlock chống đặt trùng đồng thời. Tích hợp xuất hiện ngay trong `Requests/Index` (`ChoDuyet`).
 - **Hoàn thành khi:** tìm → xem đúng phòng → đặt → xem được yêu cầu thật; lọc/khả dụng đúng, validation và trùng lịch có test, kể cả hai khoảng chạm biên; không thể tạo hai lịch trùng bằng yêu cầu đồng thời.
 
 ## TASK-05 — Lịch cá nhân và lịch sử dụng phòng

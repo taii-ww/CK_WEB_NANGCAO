@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SpaceBook.Web.Helpers;
@@ -10,17 +10,76 @@ public class BookingController : Controller
 {
     private readonly IHttpClientFactory _httpClientFactory;
 
-    public BookingController(IHttpClientFactory httpClientFactory) => _httpClientFactory = httpClientFactory;
+    public BookingController(IHttpClientFactory httpClientFactory)
+    {
+        _httpClientFactory = httpClientFactory;
+    }
+
+    private static async Task<string> ReadApiMessageAsync(HttpResponseMessage response, string fallback)
+    {
+        try
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            if (string.IsNullOrWhiteSpace(body)) return fallback;
+
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("message", out var msg) && !string.IsNullOrWhiteSpace(msg.GetString()))
+                return msg.GetString()!;
+
+            if (doc.RootElement.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in errors.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Array && prop.Value.GetArrayLength() > 0)
+                        return prop.Value[0].GetString() ?? fallback;
+                }
+            }
+        }
+        catch { }
+        return fallback;
+    }
+
+    private async Task<PhongDto?> LoadRoomAsync(int maPhong)
+    {
+        if (maPhong <= 0) return null;
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+        var res = await client.GetAsync($"api/rooms/{maPhong}");
+        if (!res.IsSuccessStatusCode) return null;
+        return await res.Content.ReadFromJsonAsync<PhongDto>();
+    }
 
     [HttpGet]
-    public async Task<IActionResult> Index(int maPhong, DateTime? ngaySuDung, TimeSpan? gioBatDau, TimeSpan? gioKetThuc, int? soNguoi)
+    public async Task<IActionResult> Index(int maPhong, string? ngaySuDung, string? gioBatDau, string? gioKetThuc, int? soNguoi)
     {
+        ViewData["Title"] = "Đặt phòng";
+        if (string.IsNullOrEmpty(HttpContext.Session.GetString("JwtToken")))
+            return RedirectToAction("Login", "Auth");
+
+        var parsedDate = DateTime.TryParse(ngaySuDung, out var d) ? d.Date : DateTime.Today.AddDays(1);
+        var parsedStart = TimeSpan.TryParse(gioBatDau, out var st) ? st : new TimeSpan(8, 0, 0);
+        var parsedEnd = TimeSpan.TryParse(gioKetThuc, out var et) ? et : new TimeSpan(10, 0, 0);
+
         var model = new BookingViewModel
         {
-            MaPhong = maPhong, NgaySuDung = ngaySuDung, GioBatDau = gioBatDau,
-            GioKetThuc = gioKetThuc, SoNguoi = soNguoi ?? 1
+            MaPhong = maPhong,
+            NgaySuDung = parsedDate,
+            GioBatDau = parsedStart,
+            GioKetThuc = parsedEnd,
+            SoNguoi = soNguoi.HasValue && soNguoi.Value > 0 ? soNguoi.Value : 1
         };
-        await LoadRoom(model);
+
+        try
+        {
+            model.Phong = await LoadRoomAsync(maPhong);
+            if (model.Phong == null)
+                TempData["Error"] = "Không tìm thấy thông tin phòng để đặt.";
+        }
+        catch
+        {
+            TempData["Error"] = "Không thể kết nối tới máy chủ API.";
+        }
+
         return View(model);
     }
 
@@ -28,88 +87,71 @@ public class BookingController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(BookingViewModel model)
     {
-        await LoadRoom(model);
-        if (model.Phong != null && model.SoNguoi > model.Phong.SucChua)
-            ModelState.AddModelError(nameof(model.SoNguoi), "Số người vượt quá sức chứa của phòng.");
-        if (!ModelState.IsValid || model.Phong == null)
+        ViewData["Title"] = "Đặt phòng";
+        if (string.IsNullOrEmpty(HttpContext.Session.GetString("JwtToken")))
+            return RedirectToAction("Login", "Auth");
+
+        model.Phong = await LoadRoomAsync(model.MaPhong);
+
+        if (!ModelState.IsValid)
             return View(model);
+
+        if (!model.NgaySuDung.HasValue || !model.GioBatDau.HasValue || !model.GioKetThuc.HasValue)
+        {
+            ModelState.AddModelError(string.Empty, "Ngày hoặc giờ sử dụng không hợp lệ.");
+            return View(model);
+        }
+
+        var batDau = model.NgaySuDung.Value.Date + model.GioBatDau.Value;
+        var ketThuc = model.NgaySuDung.Value.Date + model.GioKetThuc.Value;
 
         var client = _httpClientFactory.CreateClient("SpaceBookAPI");
         client.AddJwtToken(HttpContext.Session);
+
         try
         {
-            var response = await client.PostAsJsonAsync("api/lichdat", new
+            var payload = new
             {
-                model.MaPhong,
-                ThoiGianBatDau = model.NgaySuDung!.Value.Date + model.GioBatDau!.Value,
-                ThoiGianKetThuc = model.NgaySuDung.Value.Date + model.GioKetThuc!.Value,
-                model.SoNguoi, model.MucDich, model.GhiChu
-            });
-            if (response.IsSuccessStatusCode)
+                MaPhong = model.MaPhong,
+                ThoiGianBatDau = batDau,
+                ThoiGianKetThuc = ketThuc,
+                SoNguoi = model.SoNguoi,
+                MucDich = model.MucDich,
+                GhiChu = model.GhiChu
+            };
+
+            var res = await client.PostAsJsonAsync("api/lichdat", payload);
+
+            if (res.StatusCode == HttpStatusCode.Unauthorized)
             {
-                TempData["Success"] = "Đã gửi yêu cầu đặt phòng thành công.";
+                HttpContext.Session.Clear();
+                return RedirectToAction("Login", "Auth");
+            }
+
+            if (res.IsSuccessStatusCode)
+            {
+                TempData["Success"] = "Đặt phòng thành công! Yêu cầu của bạn đang ở trạng thái Chờ duyệt.";
+                var role = HttpContext.Session.GetString("Role");
+                if (role == "Admin" || role == "Manager")
+                    return RedirectToAction("Index", "Requests");
                 return RedirectToAction("Index", "MyBookings");
             }
 
-            string? apiMessage = null;
-            if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.Conflict)
+            var errMsg = res.StatusCode switch
             {
-                try
-                {
-                    var error = await response.Content.ReadFromJsonAsync<JsonElement>();
-                    if (error.ValueKind == JsonValueKind.Object && error.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String)
-                        apiMessage = message.GetString();
-                }
-                catch (JsonException) { }
-                catch (NotSupportedException) { }
-            }
-            ModelState.AddModelError(string.Empty, !string.IsNullOrWhiteSpace(apiMessage) ? apiMessage : response.StatusCode switch
-            {
-                HttpStatusCode.Conflict => "Phòng đã có lịch trùng với thời gian này.",
-                HttpStatusCode.BadRequest => "Yêu cầu không hợp lệ hoặc phòng không thể đặt. Vui lòng kiểm tra lại thông tin.",
-                HttpStatusCode.Unauthorized => "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-                HttpStatusCode.Forbidden => "Bạn không có quyền đặt phòng.",
-                HttpStatusCode.NotFound => "Không tìm thấy phòng hoặc dịch vụ đặt phòng chưa sẵn sàng.",
-                _ => "Không thể gửi yêu cầu đặt phòng. Vui lòng thử lại sau."
-            });
-        }
-        catch (HttpRequestException)
-        {
-            ModelState.AddModelError(string.Empty, "Không thể kết nối đến dịch vụ đặt phòng.");
-        }
-        catch (TaskCanceledException)
-        {
-            ModelState.AddModelError(string.Empty, "Dịch vụ không phản hồi; hãy kiểm tra lịch của bạn trước khi gửi lại.");
-        }
-        return View(model);
-    }
+                HttpStatusCode.Forbidden => "Bạn không có quyền thực hiện thao tác đặt phòng này.",
+                HttpStatusCode.NotFound => await ReadApiMessageAsync(res, "Phòng không tồn tại."),
+                HttpStatusCode.Conflict => await ReadApiMessageAsync(res, "Khung giờ này đã bị trùng lịch."),
+                _ => await ReadApiMessageAsync(res, "Đặt phòng thất bại.")
+            };
 
-    private async Task LoadRoom(BookingViewModel model)
-    {
-        if (model.MaPhong <= 0)
-        {
-            ModelState.AddModelError(string.Empty, "Vui lòng chọn phòng trước khi đặt.");
-            return;
+            ModelState.AddModelError(string.Empty, errMsg);
+            return View(model);
         }
-        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
-        client.AddJwtToken(HttpContext.Session);
-        try
+        catch
         {
-            var response = await client.GetAsync($"api/rooms/{model.MaPhong}");
-            if (response.IsSuccessStatusCode)
-                model.Phong = await response.Content.ReadFromJsonAsync<PhongDto>();
-            if (model.Phong == null)
-                ModelState.AddModelError(string.Empty, response.StatusCode == HttpStatusCode.Unauthorized
-                    ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
-                    : "Không thể tải thông tin phòng. Vui lòng chọn lại phòng hoặc thử lại sau.");
-        }
-        catch (HttpRequestException)
-        {
-            ModelState.AddModelError(string.Empty, "Không thể kết nối để tải thông tin phòng.");
-        }
-        catch (TaskCanceledException)
-        {
-            ModelState.AddModelError(string.Empty, "Dịch vụ tải phòng không phản hồi.");
+            ModelState.AddModelError(string.Empty, "Không thể kết nối tới máy chủ API.");
+            return View(model);
         }
     }
 }

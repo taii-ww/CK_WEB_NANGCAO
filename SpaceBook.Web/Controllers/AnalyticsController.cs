@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SpaceBook.Web.Helpers;
 using SpaceBook.Web.Models;
@@ -13,7 +15,29 @@ public class AnalyticsController : Controller
         _httpClientFactory = httpClientFactory;
     }
 
-    public async Task<IActionResult> Index(DateTime? fromDate, DateTime? toDate, int? maToa, string groupBy = "month")
+    private static async Task<string> ReadApiMessageAsync(HttpResponseMessage response, string fallback)
+    {
+        try
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            if (string.IsNullOrWhiteSpace(body)) return fallback;
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("message", out var msg) && !string.IsNullOrWhiteSpace(msg.GetString()))
+                return msg.GetString()!;
+        }
+        catch { }
+        return fallback;
+    }
+
+    public async Task<IActionResult> Index(
+        DateTime? fromDate,
+        DateTime? toDate,
+        int? maToa,
+        string groupBy = "month",
+        string? aiToa = null,
+        string? aiNgay = null,
+        string? aiMucDo = null,
+        int aiPage = 1)
     {
         var role = HttpContext.Session.GetString("Role");
         if (role != "Admin" && role != "Manager")
@@ -24,6 +48,11 @@ public class AnalyticsController : Controller
         ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd") ?? "";
         ViewBag.MaToa = maToa;
         ViewBag.GroupBy = groupBy;
+        ViewBag.IsAdmin = role == "Admin";
+        ViewBag.AiToa = aiToa ?? "";
+        ViewBag.AiNgay = aiNgay ?? "";
+        ViewBag.AiMucDo = aiMucDo ?? "";
+        ViewBag.AiPage = aiPage < 1 ? 1 : aiPage;
 
         var client = _httpClientFactory.CreateClient("SpaceBookAPI");
         client.AddJwtToken(HttpContext.Session);
@@ -40,14 +69,51 @@ public class AnalyticsController : Controller
             var res = await client.GetAsync($"api/analytics/overview?{string.Join("&", queryParts)}");
             ViewBag.Buildings = await buildingsTask ?? new List<ToaNhaDto>();
 
-            if (!res.IsSuccessStatusCode)
+            if (res.StatusCode == HttpStatusCode.Unauthorized)
             {
-                TempData["Error"] = "Không thể tải dữ liệu báo cáo thống kê.";
-                return View(new AnalyticsOverviewDto());
+                HttpContext.Session.Clear();
+                return RedirectToAction("Login", "Auth");
             }
 
-            var data = await res.Content.ReadFromJsonAsync<AnalyticsOverviewDto>();
-            return View(data ?? new AnalyticsOverviewDto());
+            AnalyticsOverviewDto model;
+            if (!res.IsSuccessStatusCode)
+            {
+                TempData["Error"] = await ReadApiMessageAsync(res, "Không thể tải dữ liệu báo cáo thống kê.");
+                model = new AnalyticsOverviewDto();
+            }
+            else
+            {
+                model = await res.Content.ReadFromJsonAsync<AnalyticsOverviewDto>() ?? new AnalyticsOverviewDto();
+            }
+
+            // Chỉ Admin mới được gọi API dự báo AI
+            if (role == "Admin")
+            {
+                try
+                {
+                    var aiRes = await client.GetAsync("api/ai/forecast");
+                    if (aiRes.StatusCode == HttpStatusCode.Unauthorized)
+                    {
+                        HttpContext.Session.Clear();
+                        return RedirectToAction("Login", "Auth");
+                    }
+
+                    if (aiRes.IsSuccessStatusCode)
+                    {
+                        model.AiForecast = await aiRes.Content.ReadFromJsonAsync<AiForecastResponseDto>();
+                    }
+                    else
+                    {
+                        model.AiError = await ReadApiMessageAsync(aiRes, "Không thể tải kết quả dự báo AI.");
+                    }
+                }
+                catch
+                {
+                    model.AiError = "Không thể kết nối tới dịch vụ AI dự báo.";
+                }
+            }
+
+            return View(model);
         }
         catch
         {
@@ -55,5 +121,59 @@ public class AnalyticsController : Controller
             TempData["Error"] = "Không thể kết nối tới máy chủ API.";
             return View(new AnalyticsOverviewDto());
         }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> TrainAi(DateTime? fromDate, DateTime? toDate, int? maToa, string groupBy = "month")
+    {
+        var role = HttpContext.Session.GetString("Role");
+        if (role != "Admin")
+        {
+            TempData["Error"] = "Chỉ Quản trị viên (Admin) mới có quyền huấn luyện mô hình AI.";
+            return RedirectToAction("Index", "Dashboard");
+        }
+
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+
+        try
+        {
+            var res = await client.PostAsync("api/ai/train", null);
+            if (res.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                HttpContext.Session.Clear();
+                return RedirectToAction("Login", "Auth");
+            }
+
+            if (!res.IsSuccessStatusCode)
+            {
+                TempData["Error"] = await ReadApiMessageAsync(res, "Huấn luyện mô hình AI thất bại.");
+            }
+            else
+            {
+                var trainResult = await res.Content.ReadFromJsonAsync<AiTrainResponseDto>();
+                if (trainResult != null)
+                {
+                    TempData["Success"] = $"Huấn luyện mô hình ML.NET FastTree thành công! Accuracy: {(trainResult.Accuracy * 100):0.##}% (Train: {trainResult.TrainCount}, Test: {trainResult.TestCount}).";
+                }
+                else
+                {
+                    TempData["Success"] = "Huấn luyện mô hình AI thành công!";
+                }
+            }
+        }
+        catch
+        {
+            TempData["Error"] = "Lỗi kết nối khi gọi API huấn luyện mô hình AI.";
+        }
+
+        return RedirectToAction("Index", new
+        {
+            fromDate = fromDate?.ToString("yyyy-MM-dd"),
+            toDate = toDate?.ToString("yyyy-MM-dd"),
+            maToa,
+            groupBy
+        });
     }
 }

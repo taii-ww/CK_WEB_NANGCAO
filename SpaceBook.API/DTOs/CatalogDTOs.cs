@@ -101,7 +101,7 @@ public class PhongDto
     public string TrangThai { get; set; } = null!;
     public string? HinhAnhUrl { get; set; }
     public string? MoTa { get; set; }
-    public List<ThietBiPhongDto>? ThietBi { get; set; }
+    public List<PhongThietBiItemDto>? ThietBi { get; set; }
 }
 
 public class PhongCreateUpdateDto
@@ -145,4 +145,34 @@ public class GanThietBiDto
 
     [Range(1, 1000, ErrorMessage = "Số lượng thiết bị phải từ 1 đến 1000.")]
     public int SoLuong { get; set; }
+}
+
+public class PhongThietBiItemDto
+{
+    public int MaTB { get; set; }
+    public string TenTB { get; set; } = null!;
+    public int SoLuong { get; set; }
+}
+
+public class RoomScheduleSlotDto
+{
+    public DateTime ThoiGianBatDau { get; set; }
+    public DateTime ThoiGianKetThuc { get; set; }
+    public string TrangThai { get; set; } = null!;
+}
+
+public class RoomSearchResultDto : PhongDto
+{
+}
+
+public class RoomDetailResponseDto : PhongDto
+{
+    public List<RoomScheduleSlotDto> LichTrongNgay { get; set; } = new();
+}
+
+public class RoomSearchOptionsDto
+{
+    public List<ToaNhaDto> ToaNha { get; set; } = new();
+    public List<LoaiPhongDto> LoaiPhong { get; set; } = new();
+    public List<ThietBiDto> ThietBi { get; set; } = new();
 }

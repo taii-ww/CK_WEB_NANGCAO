@@ -68,18 +68,118 @@ public class RoomsController : ControllerBase
         return Ok(data);
     }
 
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    [HttpGet("options")]
+    public async Task<IActionResult> GetSearchOptions()
     {
-        var x = await _context.TbPhongs
+        var toaNha = await _context.TbToanhas
             .AsNoTracking()
-            .Include(p => p.MaToaNavigation)
-            .Include(p => p.MaLoaiNavigation)
-            .FirstOrDefaultAsync(p => p.MaPhong == id);
+            .Where(x => x.TrangThai == "HoatDong")
+            .OrderBy(x => x.KyHieu)
+            .Select(x => new ToaNhaDto
+            {
+                MaToa = x.MaToa,
+                KyHieu = x.KyHieu,
+                TenToa = x.TenToa,
+                DiaChi = x.DiaChi,
+                SoTang = x.SoTang,
+                TrangThai = x.TrangThai
+            })
+            .ToListAsync();
 
-        if (x == null) return NotFound(new { message = "Không tìm thấy phòng." });
+        var loaiPhong = await _context.TbLoaiphongs
+            .AsNoTracking()
+            .Where(x => x.TrangThai == "HoatDong")
+            .OrderBy(x => x.KyHieu)
+            .Select(x => new LoaiPhongDto
+            {
+                MaLoai = x.MaLoai,
+                KyHieu = x.KyHieu,
+                TenLoai = x.TenLoai,
+                MoTa = x.MoTa,
+                TrangThai = x.TrangThai
+            })
+            .ToListAsync();
 
-        return Ok(new PhongDto
+        var thietBi = await _context.TbThietbis
+            .AsNoTracking()
+            .Where(x => x.TrangThai == "HoatDong")
+            .OrderBy(x => x.KyHieu)
+            .Select(x => new ThietBiDto
+            {
+                MaTB = x.MaTb,
+                KyHieu = x.KyHieu,
+                TenTB = x.TenTb,
+                MoTa = x.MoTa,
+                TrangThai = x.TrangThai
+            })
+            .ToListAsync();
+
+        return Ok(new RoomSearchOptionsDto
+        {
+            ToaNha = toaNha,
+            LoaiPhong = loaiPhong,
+            ThietBi = thietBi
+        });
+    }
+
+    [HttpGet("search")]
+    public async Task<IActionResult> SearchAvailable(
+        [FromQuery] DateTime? ngay,
+        [FromQuery] string? gioBatDau,
+        [FromQuery] string? gioKetThuc,
+        [FromQuery] int? soNguoi,
+        [FromQuery] int? maToa,
+        [FromQuery] int? maLoai,
+        [FromQuery] int[]? maTB,
+        [FromQuery] string? sapXep = "phuHop")
+    {
+        var query = _context.TbPhongs
+            .AsNoTracking()
+            .Include(x => x.MaToaNavigation)
+            .Include(x => x.MaLoaiNavigation)
+            .Where(x => x.TrangThai == "HoatDong")
+            .AsQueryable();
+
+        if (soNguoi.HasValue && soNguoi.Value > 0)
+            query = query.Where(x => x.SucChua >= soNguoi.Value);
+
+        if (maToa.HasValue && maToa.Value > 0)
+            query = query.Where(x => x.MaToa == maToa.Value);
+
+        if (maLoai.HasValue && maLoai.Value > 0)
+            query = query.Where(x => x.MaLoai == maLoai.Value);
+
+        if (maTB != null && maTB.Length > 0)
+        {
+            foreach (var tbId in maTB.Distinct())
+            {
+                var requiredId = tbId;
+                query = query.Where(x => x.TbPhongThietbis.Any(pt => pt.MaTb == requiredId && pt.SoLuong > 0));
+            }
+        }
+
+        if (ngay.HasValue && !string.IsNullOrWhiteSpace(gioBatDau) && !string.IsNullOrWhiteSpace(gioKetThuc))
+        {
+            if (!TimeSpan.TryParse(gioBatDau, out var startTs) || !TimeSpan.TryParse(gioKetThuc, out var endTs))
+                return BadRequest(new { message = "Định dạng giờ bắt đầu hoặc giờ kết thúc không hợp lệ." });
+
+            var batDauMoi = ngay.Value.Date.Add(startTs);
+            var ketThucMoi = ngay.Value.Date.Add(endTs);
+
+            if (batDauMoi >= ketThucMoi)
+                return BadRequest(new { message = "Giờ bắt đầu phải nhỏ hơn giờ kết thúc." });
+
+            query = query.Where(x => !x.TbLichdats.Any(l =>
+                (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet") &&
+                batDauMoi < l.ThoiGianKetThuc &&
+                ketThucMoi > l.ThoiGianBatDau));
+        }
+
+        query = string.Equals(sapXep, "sucChua", StringComparison.OrdinalIgnoreCase) || (soNguoi.HasValue && soNguoi.Value > 0)
+            ? query.OrderBy(x => x.SucChua).ThenBy(x => x.KyHieu)
+            : query.OrderBy(x => x.KyHieu);
+
+        var data = await query.Select(x => new RoomSearchResultDto
         {
             MaPhong = x.MaPhong,
             KyHieu = x.KyHieu,
@@ -92,7 +192,78 @@ public class RoomsController : ControllerBase
             SucChua = x.SucChua,
             TrangThai = x.TrangThai,
             HinhAnhUrl = x.HinhAnhUrl,
-            MoTa = x.MoTa
+            MoTa = x.MoTa,
+            ThietBi = x.TbPhongThietbis
+                .OrderBy(pt => pt.MaTbNavigation.TenTb)
+                .Select(pt => new PhongThietBiItemDto
+                {
+                    MaTB = pt.MaTb,
+                    TenTB = pt.MaTbNavigation.TenTb,
+                    SoLuong = pt.SoLuong
+                })
+                .ToList()
+        }).ToListAsync();
+
+        return Ok(data);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id, [FromQuery] DateTime? ngay)
+    {
+        var x = await _context.TbPhongs
+            .AsNoTracking()
+            .Include(p => p.MaToaNavigation)
+            .Include(p => p.MaLoaiNavigation)
+            .Include(p => p.TbPhongThietbis)
+                .ThenInclude(pt => pt.MaTbNavigation)
+            .FirstOrDefaultAsync(p => p.MaPhong == id);
+
+        if (x == null) return NotFound(new { message = "Không tìm thấy phòng." });
+
+        var targetDate = (ngay ?? DateTime.Today).Date;
+        var nextDate = targetDate.AddDays(1);
+
+        // Chỉ trả khung giờ và trạng thái, tuyệt đối không lộ thông tin cá nhân người đặt
+        var schedule = await _context.TbLichdats
+            .AsNoTracking()
+            .Where(l =>
+                l.MaPhong == id &&
+                (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet") &&
+                l.ThoiGianBatDau < nextDate &&
+                l.ThoiGianKetThuc > targetDate)
+            .OrderBy(l => l.ThoiGianBatDau)
+            .Select(l => new RoomScheduleSlotDto
+            {
+                ThoiGianBatDau = l.ThoiGianBatDau,
+                ThoiGianKetThuc = l.ThoiGianKetThuc,
+                TrangThai = l.TrangThai
+            })
+            .ToListAsync();
+
+        return Ok(new RoomDetailResponseDto
+        {
+            MaPhong = x.MaPhong,
+            KyHieu = x.KyHieu,
+            TenPhong = x.TenPhong,
+            MaToa = x.MaToa,
+            TenToa = x.MaToaNavigation.TenToa,
+            MaLoai = x.MaLoai,
+            TenLoai = x.MaLoaiNavigation.TenLoai,
+            Tang = x.Tang,
+            SucChua = x.SucChua,
+            TrangThai = x.TrangThai,
+            HinhAnhUrl = x.HinhAnhUrl,
+            MoTa = x.MoTa,
+            ThietBi = x.TbPhongThietbis
+                .OrderBy(pt => pt.MaTbNavigation.TenTb)
+                .Select(pt => new PhongThietBiItemDto
+                {
+                    MaTB = pt.MaTb,
+                    TenTB = pt.MaTbNavigation.TenTb,
+                    SoLuong = pt.SoLuong
+                })
+                .ToList(),
+            LichTrongNgay = schedule
         });
     }
 

@@ -8,9 +8,70 @@
     var groupBy = ViewBag.GroupBy as string ?? "month";
     var buildings = ViewBag.Buildings as List<SpaceBook.Web.Models.ToaNhaDto> ?? new List<SpaceBook.Web.Models.ToaNhaDto>();
 
+    bool isAdmin = ViewBag.IsAdmin is bool b && b;
+    var aiToa = ViewBag.AiToa as string ?? "";
+    var aiNgay = ViewBag.AiNgay as string ?? "";
+    var aiMucDo = ViewBag.AiMucDo as string ?? "";
+    int aiPage = ViewBag.AiPage is int p && p > 0 ? p : 1;
+
     var timelineJson = JsonSerializer.Serialize(Model.Timeline);
     var maxRoomCount = Model.TopRooms.Count > 0 ? Model.TopRooms.Max(r => r.BookingCount) : 1;
     if (maxRoomCount <= 0) maxRoomCount = 1;
+
+    var ai = Model.AiForecast;
+    var allAiItems = ai?.Items ?? new List<SpaceBook.Web.Models.AiForecastItemDto>();
+    var distinctDays = allAiItems
+        .Select(x => new { x.NgayDuBao, x.TenThu, x.ThuTrongTuan })
+        .Distinct()
+        .OrderBy(x => x.ThuTrongTuan)
+        .ToList();
+    var distinctAiBuildings = allAiItems
+        .Select(x => x.TenToa)
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Distinct()
+        .OrderBy(x => x)
+        .ToList();
+
+    var filteredAiItems = allAiItems.AsEnumerable();
+    if (!string.IsNullOrWhiteSpace(aiToa))
+        filteredAiItems = filteredAiItems.Where(x => x.TenToa == aiToa);
+    if (!string.IsNullOrWhiteSpace(aiNgay))
+        filteredAiItems = filteredAiItems.Where(x => x.NgayDuBao == aiNgay);
+    if (!string.IsNullOrWhiteSpace(aiMucDo))
+        filteredAiItems = filteredAiItems.Where(x => x.DuDoanMucDo == aiMucDo);
+
+    var filteredAiList = filteredAiItems.ToList();
+
+    // Dữ liệu biểu đồ dự báo theo thứ (Thứ 2 -> Chủ nhật)
+    var aiChartSummary = filteredAiList
+        .GroupBy(x => new { x.ThuTrongTuan, x.TenThu })
+        .OrderBy(g => g.Key.ThuTrongTuan)
+        .Select(g => new
+        {
+            Label = g.Key.TenThu,
+            High = g.Count(i => i.DuDoanMucDo == "Cao"),
+            Low = g.Count(i => i.DuDoanMucDo == "Thấp")
+        })
+        .ToList();
+    var aiChartJson = JsonSerializer.Serialize(aiChartSummary);
+
+    const int aiPageSize = 15;
+    int aiTotalCount = filteredAiList.Count;
+    int aiTotalPages = aiTotalCount == 0 ? 1 : (int)Math.Ceiling(aiTotalCount / (double)aiPageSize);
+    if (aiPage > aiTotalPages) aiPage = aiTotalPages;
+    var pagedAiItems = filteredAiList.Skip((aiPage - 1) * aiPageSize).Take(aiPageSize).ToList();
+
+    string BuildAiPageUrl(int targetPage)
+    {
+        var parts = new List<string> { $"groupBy={Uri.EscapeDataString(groupBy)}", $"aiPage={targetPage}" };
+        if (!string.IsNullOrWhiteSpace(fromDate)) parts.Add($"fromDate={Uri.EscapeDataString(fromDate)}");
+        if (!string.IsNullOrWhiteSpace(toDate)) parts.Add($"toDate={Uri.EscapeDataString(toDate)}");
+        if (maToa.HasValue && maToa.Value > 0) parts.Add($"maToa={maToa.Value}");
+        if (!string.IsNullOrWhiteSpace(aiToa)) parts.Add($"aiToa={Uri.EscapeDataString(aiToa)}");
+        if (!string.IsNullOrWhiteSpace(aiNgay)) parts.Add($"aiNgay={Uri.EscapeDataString(aiNgay)}");
+        if (!string.IsNullOrWhiteSpace(aiMucDo)) parts.Add($"aiMucDo={Uri.EscapeDataString(aiMucDo)}");
+        return $"/Analytics/Index?{string.Join("&", parts)}#aiForecastSection";
+    }
 }
 
 <div class="sb-page-heading">
@@ -27,15 +88,15 @@
     <input name="toDate" type="date" value="@toDate" style="width:auto;" />
     <select name="maToa" style="width:auto; font-size:11px;">
         <option value="">Tất cả tòa nhà</option>
-        @foreach (var b in buildings)
+        @foreach (var item in buildings)
         {
-            if (maToa == b.MaToa)
+            if (maToa == item.MaToa)
             {
-                <option value="@b.MaToa" selected>@b.TenToa</option>
+                <option value="@item.MaToa" selected>@item.TenToa</option>
             }
             else
             {
-                <option value="@b.MaToa">@b.TenToa</option>
+                <option value="@item.MaToa">@item.TenToa</option>
             }
         }
     </select>
@@ -139,16 +200,248 @@
     </section>
 </div>
 
-<!-- AI Dự báo (chờ TASK-04) -->
-<section class="sb-panel" style="padding:25px;">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div>
-            <h2 style="margin:0; display:flex; align-items:center; gap:8px;"><i class="bi bi-robot" style="color:#2563eb;"></i> Dự báo mức độ kín phòng (AI)</h2>
-            <p style="font-size:10px; color:#96a0b1; margin:6px 0 0;">Chức năng huấn luyện và dự báo ML.NET FastTree sẽ được triển khai ở TASK-04.</p>
+@if (isAdmin)
+{
+    <!-- AI Dự báo (Chỉ dành cho Admin) -->
+    <section class="sb-panel" id="aiForecastSection" style="padding:25px;">
+        <!-- A. Khu vực điều khiển -->
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:20px;">
+            <div>
+                <h2 style="margin:0; display:flex; align-items:center; gap:8px;">
+                    <i class="bi bi-robot" style="color:#2563eb;"></i> Dự báo mức độ kín phòng tuần tới (AI)
+                </h2>
+                <p style="font-size:10px; color:#96a0b1; margin:6px 0 0;">
+                    @(ai?.Algorithm ?? "ML.NET FastTreeBinaryTrainer (Gradient Boosted Decision Trees)")
+                    @if (ai?.TrainedAt != null)
+                    {
+                        <span> · Huấn luyện gần nhất: <strong>@ai.TrainedAt.Value.ToString("dd/MM/yyyy HH:mm:ss")</strong></span>
+                    }
+                </p>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                @if (!string.IsNullOrWhiteSpace(Model.AiError))
+                {
+                    <span class="sb-badge red">Lỗi kết nối AI</span>
+                }
+                else if (ai != null && ai.HasModel)
+                {
+                    <span class="sb-badge green">Đã huấn luyện</span>
+                }
+                else
+                {
+                    <span class="sb-badge gray">Chưa có mô hình</span>
+                }
+
+                <form method="post" asp-controller="Analytics" asp-action="TrainAi" onsubmit="var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.innerHTML = '<i class=\'bi bi-hourglass-split\'></i> Đang huấn luyện...';">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="fromDate" value="@fromDate" />
+                    <input type="hidden" name="toDate" value="@toDate" />
+                    <input type="hidden" name="maToa" value="@maToa" />
+                    <input type="hidden" name="groupBy" value="@groupBy" />
+                    <button type="submit" class="btn-sb primary">
+                        <i class="bi bi-arrow-repeat"></i> Huấn luyện mô hình
+                    </button>
+                </form>
+            </div>
         </div>
-        <span class="sb-badge gray">Chưa có mô hình</span>
-    </div>
-</section>
+
+        @if (!string.IsNullOrWhiteSpace(Model.AiError))
+        {
+            <div style="background:#fff2f2; border:1px solid #f8dddd; color:#b91c1c; border-radius:7px; padding:14px 16px; font-size:11px;">
+                <i class="bi bi-exclamation-triangle"></i> @Model.AiError
+            </div>
+        }
+        else if (ai == null || !ai.HasModel)
+        {
+            <div class="sb-info-note">
+                <i class="bi bi-info-circle"></i>
+                @(ai?.Message ?? "Chưa có mô hình dự báo được huấn luyện.")
+                Vui lòng nhấn nút <strong>"Huấn luyện mô hình"</strong> ở góc trên để tạo mô hình ML.NET FastTree và xem dự báo tuần tới.
+            </div>
+        }
+        else
+        {
+            <!-- B. Khu vực đánh giá mô hình -->
+            <div style="background:#f8fafc; border:1px solid #edf0f5; border-radius:8px; padding:16px; margin-bottom:20px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px; margin-bottom:10px;">
+                    <div>
+                        <small style="color:#8a96a9; display:block; font-size:10px;">Accuracy</small>
+                        <strong style="font-size:15px; color:#2563eb;">@(((ai.Accuracy ?? 0) * 100).ToString("0.##"))%</strong>
+                    </div>
+                    <div>
+                        <small style="color:#8a96a9; display:block; font-size:10px;">Precision</small>
+                        <strong style="font-size:15px;">@(((ai.PositivePrecision ?? 0) * 100).ToString("0.##"))%</strong>
+                    </div>
+                    <div>
+                        <small style="color:#8a96a9; display:block; font-size:10px;">Recall</small>
+                        <strong style="font-size:15px;">@(((ai.PositiveRecall ?? 0) * 100).ToString("0.##"))%</strong>
+                    </div>
+                    <div>
+                        <small style="color:#8a96a9; display:block; font-size:10px;">F1-Score</small>
+                        <strong style="font-size:15px;">@(((ai.F1Score ?? 0) * 100).ToString("0.##"))%</strong>
+                    </div>
+                    <div>
+                        <small style="color:#8a96a9; display:block; font-size:10px;">AUC</small>
+                        <strong style="font-size:15px;">@((ai.AreaUnderRocCurve ?? 0).ToString("0.####"))</strong>
+                    </div>
+                    <div>
+                        <small style="color:#8a96a9; display:block; font-size:10px;">Mẫu Train / Test</small>
+                        <strong style="font-size:13px;">@(ai.TrainCount ?? 0) / @(ai.TestCount ?? 0)</strong>
+                    </div>
+                </div>
+                <small style="color:#64748b; font-size:10px; display:block;">
+                    <i class="bi bi-database"></i> <strong>Nguồn dữ liệu:</strong> @ai.DataSource
+                </small>
+            </div>
+
+            <!-- D. Bộ lọc dự báo -->
+            <form method="get" asp-controller="Analytics" asp-action="Index" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
+                <input type="hidden" name="fromDate" value="@fromDate" />
+                <input type="hidden" name="toDate" value="@toDate" />
+                <input type="hidden" name="maToa" value="@maToa" />
+                <input type="hidden" name="groupBy" value="@groupBy" />
+
+                <select name="aiToa" style="width:auto; font-size:11px;">
+                    <option value="">Tất cả tòa nhà</option>
+                    @foreach (var bName in distinctAiBuildings)
+                    {
+                        if (aiToa == bName)
+                        {
+                            <option value="@bName" selected>@bName</option>
+                        }
+                        else
+                        {
+                            <option value="@bName">@bName</option>
+                        }
+                    }
+                </select>
+
+                <select name="aiNgay" style="width:auto; font-size:11px;">
+                    <option value="">Tất cả các ngày tuần tới</option>
+                    @foreach (var d in distinctDays)
+                    {
+                        var dLabel = $"{d.TenThu} ({DateTime.Parse(d.NgayDuBao):dd/MM/yyyy})";
+                        if (aiNgay == d.NgayDuBao)
+                        {
+                            <option value="@d.NgayDuBao" selected>@dLabel</option>
+                        }
+                        else
+                        {
+                            <option value="@d.NgayDuBao">@dLabel</option>
+                        }
+                    }
+                </select>
+
+                <select name="aiMucDo" style="width:auto; font-size:11px;">
+                    <option value="">Tất cả mức độ kín</option>
+                    @if (aiMucDo == "Cao")
+                    {
+                        <option value="Cao" selected>Cao</option>
+                        <option value="Thấp">Thấp</option>
+                    }
+                    else if (aiMucDo == "Thấp")
+                    {
+                        <option value="Cao">Cao</option>
+                        <option value="Thấp" selected>Thấp</option>
+                    }
+                    else
+                    {
+                        <option value="Cao">Cao</option>
+                        <option value="Thấp">Thấp</option>
+                    }
+                </select>
+
+                <button type="submit" class="btn-sb primary"><i class="bi bi-filter"></i> Lọc dự báo</button>
+                @if (!string.IsNullOrWhiteSpace(aiToa) || !string.IsNullOrWhiteSpace(aiNgay) || !string.IsNullOrWhiteSpace(aiMucDo))
+                {
+                    <a href="@($"/Analytics/Index?groupBy={Uri.EscapeDataString(groupBy)}")#aiForecastSection" class="btn-sb" style="text-decoration:none;">Đặt lại</a>
+                }
+                <span style="margin-left:auto; font-size:11px; color:#64748b;">
+                    Tổng: <strong>@filteredAiList.Count</strong> khung giờ (Cao: <strong style="color:#d66b6b;">@filteredAiList.Count(x => x.DuDoanMucDo == "Cao")</strong> · Thấp: <strong style="color:#16a34a;">@filteredAiList.Count(x => x.DuDoanMucDo == "Thấp")</strong>)
+                </span>
+            </form>
+
+            <!-- Biểu đồ dự báo -->
+            @if (aiChartSummary.Count > 0)
+            {
+                <div style="margin-bottom:22px; height:210px;">
+                    <canvas id="aiForecastChart"></canvas>
+                </div>
+            }
+
+            <!-- C. Bảng dự báo tuần tới -->
+            <div class="sb-table-scroll">
+                <table class="sb-table">
+                    <thead>
+                        <tr>
+                            <th>Ngày</th>
+                            <th>Thứ</th>
+                            <th>Phòng</th>
+                            <th>Loại phòng</th>
+                            <th>Khung giờ</th>
+                            <th>Mức độ kín</th>
+                            <th>Xác suất</th>
+                            <th>Gợi ý</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (pagedAiItems.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="8" style="text-align:center; padding:28px; color:#8b98aa;">
+                                    Không có dữ liệu dự báo phù hợp với bộ lọc hiện tại.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var item in pagedAiItems)
+                            {
+                                var isHigh = item.DuDoanMucDo == "Cao";
+                                <tr>
+                                    <td>@DateTime.Parse(item.NgayDuBao).ToString("dd/MM/yyyy")</td>
+                                    <td>@item.TenThu</td>
+                                    <td>
+                                        <span style="background:#f2f5fa; border:1px solid #e9edf3; padding:3px 6px; border-radius:4px; font-weight:550;">@item.KyHieuPhong</span>
+                                        <small style="color:#8b98aa; margin-left:4px;">@item.TenToa</small>
+                                    </td>
+                                    <td>@item.TenLoaiPhong</td>
+                                    <td>@item.KhungGioLabel</td>
+                                    <td><span class="sb-badge @(isHigh ? "red" : "green")">@item.DuDoanMucDo</span></td>
+                                    <td><strong>@item.DoTinCayPercent%</strong></td>
+                                    <td style="color:#8a96a9; font-size:10px;">@item.GoiY</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang dự báo -->
+            @if (aiTotalPages > 1)
+            {
+                <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #edf0f5; padding-top:14px; margin-top:10px; font-size:10px; color:#8b98aa;">
+                    <span>Trang @aiPage / @aiTotalPages (@aiTotalCount khung giờ)</span>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        @if (aiPage > 1)
+                        {
+                            <a href="@BuildAiPageUrl(aiPage - 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">‹</a>
+                        }
+                        @for (var pIdx = Math.Max(1, aiPage - 3); pIdx <= Math.Min(aiTotalPages, aiPage + 3); pIdx++)
+                        {
+                            var activeStyle = pIdx == aiPage ? "background:#edf3ff; border-color:#d6e3ff; color:#2563eb;" : "";
+                            <a href="@BuildAiPageUrl(pIdx)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none; @activeStyle">@pIdx</a>
+                        }
+                        @if (aiPage < aiTotalPages)
+                        {
+                            <a href="@BuildAiPageUrl(aiPage + 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">›</a>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </section>
+}
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -174,6 +467,29 @@
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0, font: { size: 9 } }, grid: { color: '#f0f3f7' } },
+                        x: { grid: { display: false }, ticks: { font: { size: 9 } } }
+                    }
+                }
+            });
+        }
+
+        var aiChartData = @Html.Raw(aiChartJson);
+        var aiCanvas = document.getElementById('aiForecastChart');
+        if (aiCanvas && aiChartData.length > 0) {
+            new Chart(aiCanvas, {
+                type: 'bar',
+                data: {
+                    labels: aiChartData.map(x => x.Label),
+                    datasets: [
+                        { label: 'Mức độ kín Cao', data: aiChartData.map(x => x.High), backgroundColor: '#ef4444', borderRadius: 4, barPercentage: 0.6 },
+                        { label: 'Mức độ kín Thấp', data: aiChartData.map(x => x.Low), backgroundColor: '#22c55e', borderRadius: 4, barPercentage: 0.6 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: true, position: 'bottom', labels: { font: { size: 10 } } } },
                     scales: {
                         y: { beginAtZero: true, ticks: { precision: 0, font: { size: 9 } }, grid: { color: '#f0f3f7' } },
                         x: { grid: { display: false }, ticks: { font: { size: 9 } } }

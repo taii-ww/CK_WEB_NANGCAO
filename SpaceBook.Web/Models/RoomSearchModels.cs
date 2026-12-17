@@ -66,3 +66,9 @@ public class RoomDetailViewModel
     public List<RoomScheduleItem> Schedule { get; set; } = new();
     public string? Error { get; set; }
 }
+
+public class RoomDetailApiDto : PhongDto
+{
+    public List<RoomEquipmentDto> ThietBi { get; set; } = new();
+    public List<RoomScheduleItem> LichTrongNgay { get; set; } = new();
+}

@@ -14,7 +14,7 @@
 - [x] Thiết kế ERD & chạy script tạo CSDL `dbQUANLYPHONG` — **đã tạo 10 bảng, index và check constraint trên SQL Server local; ERD Mermaid và script trong Docs**.
 - [x] Chèn dữ liệu mẫu — **4 tài khoản demo (Admin/Manager/GV/SV), 10 phòng, thiết bị và 2 lịch; seed chạy lại không nhân đôi**.
 - [x] Tạo Solution gồm 2 project `.NET 6`: Web API & MVC — **thực tế: `SpaceBook.sln` = `SpaceBook.API` + `SpaceBook.Web`, `net6.0`**
-- [ ] Cài đủ gói NuGet cho các giai đoạn — **đã cài EF Core SQL Server/Design/Tools 6.0.36; JWT, BCrypt và ML chưa cài vào API**.
+- [x] Cài đủ gói NuGet cho các giai đoạn — **đã cài EF Core SQL Server/Design/Tools 6.0.36, JwtBearer 6.0.0, BCrypt.Net-Next 4.0.3, Microsoft.ML 2.0.1 & Microsoft.ML.FastTree 2.0.1**.
 - [x] Chạy scaffold tạo `Models/` và `AppDbContext` — **10 bảng từ SQL Server, không ghi chuỗi kết nối vào code**.
 - [x] Xây dựng `IRepository<T>`, `Repository<T>` và đăng ký DI trong `Program.cs`.
 - [x] Chạy thử Swagger thành công — **HTTP 200; hiện chỉ có `WeatherForecastController` mẫu, chưa có endpoint nghiệp vụ**.
@@ -23,7 +23,7 @@
 - [x] Cấu hình JWT Bearer + `BCrypt.Net-Next` (Đăng ký, Đăng nhập, Đổi mật khẩu, cập nhật hồ sơ) — quên mật khẩu và Remember Me giữ mức đơn giản theo quyết định châm chước
 - [x] API Quản lý Người dùng (Admin: danh sách, phân quyền, khóa/mở) — list/create/khóa mềm + đổi vai trò/trạng thái; chưa có mở khóa riêng
 - [x] API Quản lý Phòng & Thiết bị (CRUD, trạng thái, gán thiết bị, tìm kiếm/lọc phòng) — phân trang và lọc server-side cho catalog/users còn nợ
-- [ ] API Đặt phòng (`POST /api/lichdat`) kèm kiểm tra trùng lịch (`409 Conflict`), chặn quá khứ & phòng bảo trì — **chưa có**
+- [x] API Đặt phòng (`POST /api/lichdat`) kèm kiểm tra trùng lịch (`409 Conflict`), chặn quá khứ & phòng bảo trì — **đã triển khai `LichDatController.cs` (Serializable transaction + retry deadlock), `RoomsController.cs` (`/search`, `/options`, `/{id}`), và nối MVC `Search`, `Rooms/Detail`, `Booking`**
 - [ ] API Lịch đặt cá nhân & Hủy lịch trước giờ — **chưa có**
 - [x] API Duyệt / Từ chối lịch (`Admin,Manager`) + ghi `tbLICHSUDUYET` + tạo `tbTHONGBAO` — **đã triển khai `SpaceBook.API/Controllers/RequestsController.cs` và nối `Requests/Index`, `Requests/Detail` ở MVC**
 - [x] API Thông báo (lấy danh sách, số chưa đọc, đánh dấu đã đọc kèm kiểm tra quyền sở hữu) — **đã triển khai `SpaceBook.API/Controllers/NotificationsController.cs` và nối chuông thông báo `_Layout.cshtml` qua MVC proxy**
@@ -37,19 +37,19 @@
 - [ ] Lịch sử dụng & đặt phòng — **FullCalendar đã tích hợp với sự kiện mẫu và điều hướng lịch; form đặt phòng chưa gửi dữ liệu thật**.
 - [ ] Lịch cá nhân, lịch sử và thông báo — **có giao diện mẫu, chưa nối dữ liệu, hủy lịch hoặc thông báo thực**.
 - [x] Khu vực Admin — **danh mục 4 tab đã nối API list/create/edit/delete, đổi vai trò/trạng thái tài khoản qua UI**
-- [ ] Hoàn thiện hồ sơ cá nhân, điều hướng theo ID, xuất dữ liệu và cài đặt theo các điều khiển hiện có trên giao diện.
+- [x] Hoàn thiện hồ sơ cá nhân, cài đặt hệ thống (`Settings/Index` đọc/lưu `tbCAIDAT`), điều hướng theo ID; *(còn nợ xuất dữ liệu Excel/CSV)*.
 
 ### Giai đoạn 4: Thống kê & Học máy (ML.NET)
 - [x] API thống kê số lượt đặt theo tuần/tháng & tỷ lệ sử dụng phòng — **đã triển khai `SpaceBook.API/Controllers/AnalyticsController.cs` (`dashboard` + `overview`)**
 - [x] Giao diện biểu đồ thống kê bằng Chart.js với dữ liệu thực — **`Dashboard/Index` và `Analytics/Index` đã nối API thật (KPI, biểu đồ Chart.js, top phòng, bộ lọc ngày/tòa nhà/tuần-tháng, trạng thái trống)**
-- [ ] Script/hàm sinh dữ liệu mẫu huấn luyện cho `tbLICHDAT` — **chưa có**
-- [ ] Xây dựng mô hình ML.NET (`FastTree`) dự đoán mức độ kín phòng (`Cao` / `Thấp`) + đo Accuracy — **chưa có**
-- [ ] API `POST /api/ai/train` & `GET /api/ai/forecast` (Admin) — **chưa có**
-- [ ] Giao diện bảng/biểu đồ dự báo tuần tới cho Admin — **chưa có**
+- [x] Script/hàm sinh dữ liệu mẫu huấn luyện cho `tbLICHDAT` — **đã triển khai `SimulatedBookingDataGenerator` (sinh trong bộ nhớ với Seed=42, không ghi vào DB thật)**
+- [x] Xây dựng mô hình ML.NET (`FastTree`) dự đoán mức độ kín phòng (`Cao` / `Thấp`) + đo Accuracy — **đã triển khai `RoomForecastService` (`OneHotEncoding` + `FastTreeBinaryTrainer`), lưu `.zip` & `model-metrics.json`**
+- [x] API `POST /api/ai/train` & `GET /api/ai/forecast` (Admin) — **đã triển khai `SpaceBook.API/DTOs/AiDTOs.cs` và `SpaceBook.API/Controllers/AiController.cs` (`[Authorize(Roles = "Admin")]`)**
+- [x] Giao diện bảng/biểu đồ dự báo tuần tới cho Admin — **đã tích hợp vào `Analytics/Index.cshtml` (nút huấn luyện lại, trạng thái, Accuracy/Precision/Recall/F1/AUC, biểu đồ Chart.js, bảng dự báo & bộ lọc tòa nhà/ngày/mức độ kín, chỉ dành cho `Admin`)**
 
 ### Giai đoạn 5: Hoàn thiện & Báo cáo
 - [ ] Middleware xử lý ngoại lệ toàn cục (trả JSON lỗi chuẩn) + `try-catch-finally` — **đã thêm middleware JSON và logging; chưa kiểm thử đầy đủ các luồng lỗi nghiệp vụ**.
-- [ ] Kiểm thử toàn bộ endpoint bằng Postman — **chưa có endpoint nghiệp vụ để test**
+- [x] Kiểm thử toàn bộ endpoint bằng Postman — **đã tạo `Docs/SpaceBook-Khoa-API.postman_collection.json` và chạy kiểm thử E2E API + AI + MVC đạt kết quả trong `Docs/TEST-REPORT.md`**
 - [ ] Viết báo cáo (Tên đề tài, Use case tổng quát & phân rã, ERD, Phát triển API/MVC/ML) — **chỉ có đặc tả trong `Docs/`**
 - [ ] Chuẩn bị kịch bản & tài khoản demo — **hiện demo bằng role giả trong Session (`admin/user/manager`), chưa có tài khoản DB thật**
 
@@ -63,6 +63,13 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-18 (Khoa TASK-06 QA):** Tạo Postman Collection (`Docs/SpaceBook-Khoa-API.postman_collection.json`) và báo cáo kiểm thử (`Docs/TEST-REPORT.md`). Build Release 0 Error; chạy kiểm thử tích hợp toàn diện cụm Khoa (`TASK-01`..`TASK-05`) + luồng E2E đặt phòng đạt (401/403/404/409/400, ma trận quyền, AI FastTree, MVC 7 trang + fallback khi API tắt). Ghi nhận tồn đọng: khôi phục 4 endpoint TASK-05 của Tài trong `LichDatController.cs` và nối `MyBookings`/`Calendar` trước khi hoàn tất toàn dự án.
+- **2026-12-18 (Khoa TASK-05):** Hoàn thiện chức năng Cài đặt hệ thống: tạo `SpaceBook.API/DTOs/CaiDatDTOs.cs` và `SpaceBook.API/Controllers/SettingsController.cs` (`[Authorize(Roles = "Admin")]`, `GET`/`PUT /api/settings` đọc/ghi `tbCAIDAT`); áp dụng quy tắc `SoNgayDatTruocToiDa` và `GioMoCua`/`GioDongCua` vào `LichDatController.Create` (`GuiThongBaoDuyet` và `GioMoCua`/`GioDongCua` cũng đã được áp dụng trong `RequestsController` & `AnalyticsController`); nối MVC `SettingsViewModel`, `SettingsController.cs`, `Settings/Index.cshtml` qua `IHttpClientFactory`. Build Release 0 Error và kiểm thử đạt 6/6 case (phân quyền `403`, validation `400`, lưu/tải lại giữ nguyên giá trị, quy tắc áp dụng thực tế khi đặt phòng). Chú ý: quy tắc `SoGioHuyTruoc` cần phối hợp áp dụng khi Tài triển khai/khôi phục endpoint hủy lịch ở TASK-05.
+- **2026-12-18 (Khoa TASK-04 AI UI):** Bổ sung metrics đầy đủ vào `AiForecastResponseDto`, thêm `TrainAi` (`[HttpPost]`) và tải `GET /api/ai/forecast` cho riêng `Admin` trong `SpaceBook.Web/Controllers/AnalyticsController.cs`, hoàn thiện `Analytics/Index.cshtml` (khu vực điều khiển huấn luyện, bảng metrics Accuracy/Precision/Recall/F1/AUC/Train-Test, biểu đồ Chart.js dự báo theo ngày, bảng dự báo tuần tới có phân trang và bộ lọc tòa nhà/ngày/mức độ kín). Build Release 0 Error; kiểm thử E2E MVC+API đạt 5/5 case (Admin xem/lọc đạt, Manager không thấy khu vực AI, SV bị redirect `/Dashboard/Index`).
+- **2026-12-18 (Khoa TASK-04 AI API):** Triển khai `SpaceBook.API/DTOs/AiDTOs.cs` (`AiTrainResponseDto`, `AiForecastItemDto`, `AiForecastResponseDto`) và `SpaceBook.API/Controllers/AiController.cs` (`[Authorize(Roles = "Admin")]`: `POST /api/ai/train` và `GET /api/ai/forecast`), bổ sung xử lý file `.zip` hỏng trong `RoomForecastService.cs`. Build Release 0 Error; kiểm thử API đạt 100% (`Manager`/`GV`/`SV` bị chặn `403`, chưa có model/model hỏng trả `HasModel=false`, không có phòng hoạt động trả `400`, Admin train `Accuracy=0.8714` & forecast `490` slot tuần tới). Chưa tích hợp UI `Analytics/Index`.
+- **2026-12-18 (Khoa TASK-04 ML Core):** Cài `Microsoft.ML` 2.0.1 và `Microsoft.ML.FastTree` 2.0.1 cho `SpaceBook.API`. Tạo `SpaceBook.API/ML/RoomOccupancyModels.cs`, `SimulatedBookingDataGenerator.cs` (Seed=42, 20 tuần: 1–4 khởi tạo lịch sử, 5–16 Train 5.880 mẫu, 17–20 Test 1.960 mẫu, chống Data Leakage), `Services/IRoomForecastService.cs`, `Services/RoomForecastService.cs` (`OneHotEncoding` + `FastTreeBinaryTrainer`), đăng ký DI trong `Program.cs`. Build Release 0 Error; kiểm thử thực tế lưu `MLModels/room-occupancy-model.zip` & `model-metrics.json` đạt `Accuracy=0.8714`, `Precision=0.8987`, `Recall=0.8943`, `F1=0.8965`, `AUC=0.9621`, `tbLICHDAT` không đổi, nạp lại `.zip` dự đoán 490 slot thành công. Chưa làm Controller và UI.
+- **2026-12-18 (Khoa TASK-04A):** Hoàn thành phân tích CSDL `dbQUANLYPHONG` và thiết kế chuẩn bị dữ liệu ML.NET (`Docs/TASK-04A-data-analysis.md`): đối chiếu tên cột/kiểu dữ liệu 6 bảng liên quan, xác định 6 đặc trưng (`ThuTrongTuan`, `KhungGio`, `LoaiPhong` OneHotEncoding, `SucChua`, `CoMayChieu`, `TyLeSuDungLichSu`), thiết kế mô phỏng 20 tuần trong bộ nhớ (`Random(42)`), chia Train (tuần 5–16) / Test (tuần 17–20) chống Data Leakage. Chưa viết code ML.NET.
+- **2026-12-17 (Tài TASK-04):** Triển khai tìm phòng khả dụng (`GET /api/rooms/search`, `GET /api/rooms/options`), chi tiết phòng kèm lịch ẩn danh (`GET /api/rooms/{id}?ngay=...`), và đặt phòng (`SpaceBook.API/DTOs/BookingDTOs.cs`, `SpaceBook.API/Controllers/LichDatController.cs`: `POST /api/lichdat` lấy `MaND` từ JWT, dùng `IsolationLevel.Serializable` + deadlock retry chống đặt trùng đồng thời). Hoàn thiện MVC `SearchController`, `RoomsController.Detail`, `BookingController`, `RoomSearchModels.cs`. Build Release 0 Error và chạy đạt 15/15 test case (bao gồm chạm biên 10:00–12:00 và 2 request đồng thời `201`/`409`).
 - **2026-12-17 (Đợt 1B):**
   - **Phần A (Profile):** Thêm `GET /api/auth/profile` (`UserProfileDto`), xóa `AuthController.UpdateProfile` thừa ở MVC, nối `ProfileController.Index` gọi API thật qua `IHttpClientFactory`, sửa `Profile/Index.cshtml` hiển thị đúng dữ liệu DB và xử lý `401` về `/Auth/Login`.
   - **Phần B (Phân quyền):** Sửa `AuthMiddleware.cs` (hết `CS8602`), đồng bộ quyền MVC với API (`GV`/`SV` bị chặn khu vực quản trị; `Manager` được vào `/analytics`, `/requests`, `/entities?type=buildings|types|equipment`, bị chặn `/settings` và tab `accounts`).

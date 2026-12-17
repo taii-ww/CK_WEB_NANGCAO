@@ -25,7 +25,7 @@ public class AnalyticsController : ControllerBase
         int diff = (7 + (date.DayOfWeek - DayOfWeek.Monday)) % 7;
         return date.Date.AddDays(-diff);
     }
-
+    // Hiển thị giao diện dashboard tùy theo vai trò người dùng (Admin, Manager, SV)
     [HttpGet("dashboard")]
     public async Task<IActionResult> GetDashboard([FromQuery] int weekOffset = 0)
     {
@@ -35,25 +35,25 @@ public class AnalyticsController : ControllerBase
 
         var isStaff = role == "Admin" || role == "Manager";
         var now = DateTime.Now;
-
+        //Thống kê tổng người dùng, tổng phòng, tổng lượt đặt, lượt đang chờ duyệt, lượt đã duyệt, lượt sắp tới
         var totalAccounts = await _context.TbNguoidungs.AsNoTracking().CountAsync();
         var totalRooms = await _context.TbPhongs.AsNoTracking().CountAsync();
         var activeRooms = await _context.TbPhongs.AsNoTracking().CountAsync(p => p.TrangThai == "HoatDong");
         var maintenanceRooms = await _context.TbPhongs.AsNoTracking().CountAsync(p => p.TrangThai == "BaoTri");
-
+        // Lấy tất cả lịch đặt phòng
         var bookingsBaseQuery = _context.TbLichdats
             .AsNoTracking()
             .Include(l => l.MaNdNavigation)
             .Include(l => l.MaPhongNavigation)
                 .ThenInclude(p => p.MaToaNavigation)
             .AsQueryable();
-
+        // Nếu là sinh viên thì chỉ lấy lịch của chính họ, còn Admin và Manager thì lấy tất cả
         if (!isStaff)
             bookingsBaseQuery = bookingsBaseQuery.Where(l => l.MaNd == maNd);
 
         // Không tính lịch đã hủy vào số lượt sử dụng thực tế
         var validBookingsQuery = bookingsBaseQuery.Where(l => l.TrangThai != "Huy");
-
+        //Thống kê tổng lượt đặt, lượt đang chờ duyệt, lượt đã duyệt, lượt sắp tới
         var totalBookings = await validBookingsQuery.CountAsync();
         var pendingRequests = await bookingsBaseQuery.CountAsync(l => l.TrangThai == "ChoDuyet");
         var approvedBookings = await bookingsBaseQuery.CountAsync(l => l.TrangThai == "DaDuyet");
