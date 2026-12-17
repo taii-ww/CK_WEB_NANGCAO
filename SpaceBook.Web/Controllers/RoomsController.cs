@@ -9,6 +9,30 @@ public class RoomsController : Controller
     private readonly IHttpClientFactory _httpClientFactory;
     public RoomsController(IHttpClientFactory httpClientFactory) => _httpClientFactory = httpClientFactory;
 
+    public async Task<IActionResult> Detail(int id, [FromQuery] RoomSearchCriteria criteria)
+    {
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+        var model = new RoomDetailViewModel { Criteria = criteria };
+        try
+        {
+            var response = await client.GetAsync($"api/rooms/{id}");
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return NotFound();
+            response.EnsureSuccessStatusCode();
+            var detail = await response.Content.ReadFromJsonAsync<RoomSearchItem>() ?? throw new System.Text.Json.JsonException();
+            model.Room = detail;
+            model.Equipment = detail.ThietBi;
+            var day = DateTime.TryParseExact(criteria.Ngay, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var selected) ? selected : DateTime.Today;
+            model.Criteria.Ngay = day.ToString("yyyy-MM-dd");
+            var availability = await client.GetFromJsonAsync<RoomAvailabilityResponse>($"api/rooms/{id}/availability?ngay={model.Criteria.Ngay}");
+            model.Schedule = availability?.KhoangBan ?? new();
+        }
+        catch (HttpRequestException) { model.Error = "Không thể tải đầy đủ thông tin phòng từ API."; }
+        catch (System.Text.Json.JsonException) { model.Error = "Dữ liệu phòng từ API không hợp lệ."; }
+        catch (TaskCanceledException) { model.Error = "Yêu cầu tải thông tin phòng đã hết thời gian."; }
+        return View(model);
+    }
+
     // Hàm Index duy nhất (đã hỗ trợ tìm kiếm)
     public async Task<IActionResult> Index(string? search, int? maToa, string? trangThai)
     {

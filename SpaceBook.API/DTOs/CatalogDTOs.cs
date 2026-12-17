@@ -68,6 +68,7 @@ public class PhongDto
     public string TrangThai { get; set; } = null!;
     public string? HinhAnhUrl { get; set; }
     public string? MoTa { get; set; }
+    public List<ThietBiPhongDto>? ThietBi { get; set; }
 }
 
 public class PhongCreateUpdateDto

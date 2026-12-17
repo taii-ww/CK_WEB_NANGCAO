@@ -1,0 +1,20 @@
+@model MyBookingDto
+@{ ViewData["Title"] = "Chi tiết lịch đặt"; }
+<div class="sb-page-heading"><div><h1>Chi tiết lịch đặt #@Model.MaLich</h1></div></div>
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+<section class="sb-panel" style="padding:24px;">
+    <p><strong>Phòng:</strong> @Model.TenPhong — @Model.TenToa</p>
+    <p><strong>Thời gian:</strong> @Model.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm") – @Model.ThoiGianKetThuc.ToString("dd/MM/yyyy HH:mm")</p>
+    <p><strong>Số người:</strong> @Model.SoNguoi</p>
+    <p><strong>Mục đích:</strong> @Model.MucDich</p>
+    <p><strong>Ghi chú:</strong> @(Model.GhiChu ?? "—")</p>
+    <p><strong>Trạng thái:</strong> @Model.TenTrangThai</p>
+    @if (Model.CoTheHuy)
+    {
+        <form asp-action="Cancel" asp-route-id="@Model.MaLich" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch đặt này?');">
+            <button type="submit" class="btn btn-danger">Hủy lịch</button>
+        </form>
+    }
+    <a asp-action="Index">Quay lại lịch đặt</a> | <a asp-action="History">Lịch sử</a>
+</section>
