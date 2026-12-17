@@ -24,9 +24,9 @@
 - **Hoàn thành khi:** sau khi duyệt/từ chối, lịch sử và thông báo xuất hiện đúng người; lọc, xuất, phân trang và đánh dấu đã đọc hoạt động, tài khoản khác không đọc/sửa thông báo của chủ sở hữu.
 
 ## TASK-03 — Dashboard và báo cáo thống kê
-- [ ] API thống kê theo quyền: KPI, yêu cầu gần đây, số lượt đặt theo kỳ, tỷ lệ sử dụng/top phòng; bộ lọc khoảng thời gian và tòa nhà theo giao diện. Thống nhất định nghĩa tỷ lệ sử dụng và quyền xem.
-- [ ] `Dashboard/Index`: thay ngày/KPI/bảng/biểu đồ Chart.js mẫu; chọn tuần cập nhật dữ liệu, các ô và liên kết điều hướng đúng nội dung/quyền, chi tiết truyền ID. Phối hợp Tài khi sửa dashboard theo role.
-- [ ] `Analytics/Index`: áp dụng khoảng từ–đến/tòa nhà cho KPI, biểu đồ, top phòng và phần dự báo phù hợp; nút xuất tạo file dữ liệu thực theo bộ lọc và quyền được cấp.
+- [x] API thống kê theo quyền: KPI (`TotalRooms`, `TotalBookings`, `PendingRequests`, `ApprovedBookings`, `UtilizationRatePercent`), yêu cầu gần đây, số lượt đặt theo tuần/tháng, tỷ lệ sử dụng/top phòng; bộ lọc `fromDate`, `toDate`, `maToa`, `groupBy`; không tính lịch `Huy`, định nghĩa rõ công thức tỷ lệ sử dụng phòng.
+- [x] `Dashboard/Index`: thay ngày/KPI/bảng/biểu đồ Chart.js mẫu bằng dữ liệu API thật; chọn tuần (`Tuần này`/`Tuần trước`) cập nhật dữ liệu, sửa check role `isAdmin`/`isManager`/`isUser`, liên kết điều hướng đúng nội dung/quyền và ID.
+- [x] `Analytics/Index`: áp dụng khoảng từ–đến/tòa nhà/theo tuần-tháng cho KPI, biểu đồ, top phòng; hiển thị công thức tỷ lệ sử dụng và trạng thái trống khi không có dữ liệu (giữ phần AI ở trạng thái chưa có mô hình chờ TASK-04; nút xuất file chưa triển khai).
 - **Hoàn thành khi:** đối chiếu số liệu với dữ liệu DB cho các bộ lọc và trường hợp rỗng; đổi khoảng thời gian làm thay đổi kết quả, xuất được file, không còn biểu đồ/KPI hard-code.
 
 ## TASK-04 — Dự báo AI từ giao diện báo cáo
