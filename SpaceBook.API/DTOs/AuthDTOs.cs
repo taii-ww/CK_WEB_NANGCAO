@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SpaceBook.API.DTOs;
 
@@ -50,6 +50,21 @@ public class AuthResponseDto
 
 public class UpdateProfileDto
 {
-    [Required] public string TenND { get; set; } = null!;
+    [Required(ErrorMessage = "Họ tên là bắt buộc")]
+    [MaxLength(150, ErrorMessage = "Họ tên tối đa 150 ký tự")]
+    public string TenND { get; set; } = null!;
+
+    [MaxLength(20, ErrorMessage = "Số điện thoại tối đa 20 ký tự")]
     public string? DienThoai { get; set; }
+}
+
+public class UserProfileDto
+{
+    public int MaND { get; set; }
+    public string TenND { get; set; } = null!;
+    public string Email { get; set; } = null!;
+    public string? MaDinhDanh { get; set; }
+    public string? DienThoai { get; set; }
+    public string VaiTro { get; set; } = null!;
+    public string TrangThai { get; set; } = null!;
 }

@@ -1,10 +1,10 @@
 # TIẾN ĐỘ DỰ ÁN: QUẢN LÝ & ĐẶT LỊCH PHÒNG HỌC, PHÒNG HỌP
 
 - **Tài liệu đặc tả gốc:** `Docs/Function_Tech_LTW.txt` *(Lưu ý: danh sách chức năng ở Phần 3 là đề xuất ban đầu, có thể điều chỉnh linh hoạt trong quá trình làm)*
-- **Cập nhật lần cuối:** 2026-12-17 (hoàn thành Đợt 1A — sửa `_Layout.cshtml` và `Auth/Register.cshtml`)
-- **Giai đoạn hiện tại:** Giai đoạn 2 - Lõi nghiệp vụ (đang vá lỗi nền tảng trước khi triển khai TASK-04)
-- **Đang thực hiện:** Đợt 1A (sửa giao diện và bố cục) đã hoàn thành, build Release đạt.
-- **Bước tiếp theo:** Chờ xác nhận để chuyển sang Đợt 1B (sửa lỗi logic ở `Profile`, `AuthController`, `Entities`, `AuthMiddleware`, `CatalogController`, `RoomsController`).
+- **Cập nhật lần cuối:** 2026-12-17 (hoàn thành Đợt 1B — vá toàn bộ lỗi nền tảng Profile, AuthController, Entities, AuthMiddleware, Catalog, Rooms và bảo mật JWT User Secrets)
+- **Giai đoạn hiện tại:** Giai đoạn 2–4 (nền tảng đã ổn định; cụm Khoa TASK-01, TASK-02, TASK-03 đã xong)
+- **Đang thực hiện:** Đợt 1B hoàn thành và nghiệm thu đạt.
+- **Bước tiếp theo:** Triển khai TASK-04 (đặt phòng & tìm phòng trống phía Tài, hoặc ML.NET `FastTree` theo `Docs/TASK-04-ML-Design.md` phía Khoa) sau khi có xác nhận.
 
 ---
 
@@ -63,6 +63,12 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-17 (Đợt 1B):**
+  - **Phần A (Profile):** Thêm `GET /api/auth/profile` (`UserProfileDto`), xóa `AuthController.UpdateProfile` thừa ở MVC, nối `ProfileController.Index` gọi API thật qua `IHttpClientFactory`, sửa `Profile/Index.cshtml` hiển thị đúng dữ liệu DB và xử lý `401` về `/Auth/Login`.
+  - **Phần B (Phân quyền):** Sửa `AuthMiddleware.cs` (hết `CS8602`), đồng bộ quyền MVC với API (`GV`/`SV` bị chặn khu vực quản trị; `Manager` được vào `/analytics`, `/requests`, `/entities?type=buildings|types|equipment`, bị chặn `/settings` và tab `accounts`).
+  - **Phần C (Tài khoản & Danh mục):** Bỏ mật khẩu hard-code `123456`, thêm `AdminCreateUserDto`, tách `lock`/`unlock` ở `UsersController` (chặn tự khóa/hạ quyền Admin đang đăng nhập), kiểm tra trùng `KyHieu` và validate ở `CatalogController`, sửa modal tạo/sửa tài khoản ở `Entities/Index.cshtml`.
+  - **Phần D (Rooms):** Tách `GanThietBiDto` sang `CatalogDTOs.cs`, thêm kiểm tra FK `MaToa`/`MaLoai`, `TrangThai`, và tham số `sortBy` thực tế ở `RoomsController.cs` (API); mã hóa URL và đọc lỗi JSON sạch ở `RoomsController.cs` (MVC).
+  - **Phần E (Bảo mật):** Xóa `Jwt:Key` khỏi `SpaceBook.API/appsettings.json`, chuyển sang `.NET User Secrets` với khóa mới ngẫu nhiên 64 ký tự và kiểm tra startup ở `Program.cs`. Build Release 0 Error và kiểm thử API đạt 12/12 case.
 - **2026-12-17 (Khoa TASK-03):** Triển khai API thống kê (`SpaceBook.API/DTOs/AnalyticsDTOs.cs`, `SpaceBook.API/Controllers/AnalyticsController.cs`: `GET /api/analytics/dashboard`, `GET /api/analytics/overview` `[Authorize(Roles = "Admin,Manager")]`), loại bỏ lịch `Huy`, định nghĩa rõ công thức tỷ lệ sử dụng phòng (`Tổng giờ DaDuyet / (Phòng hoạt động × Giờ mở cửa/ngày × Số ngày)`), hỗ trợ lọc `fromDate`, `toDate`, `maToa`, `groupBy=week|month`. Nối `Dashboard/Index` và `Analytics/Index` qua `IHttpClientFactory` + Chart.js dữ liệu thực. Build Release đạt (0 Error) và đối chiếu số liệu API khớp SQL Server `dbQUANLYPHONG`.
 - **2026-12-17 (Khoa TASK-02):** Triển khai lịch sử xét duyệt (`GET /api/requests/history` tìm mã/người xử lý, lọc hành động/ngày, phân trang) và thông báo (`SpaceBook.API/Controllers/NotificationsController.cs`: `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read` kiểm tra quyền sở hữu `403`). Nối `Requests/History.cshtml`, tạo MVC proxy `SpaceBook.Web/Controllers/NotificationsController.cs`, cập nhật chuông thông báo thật và badge chưa đọc trong `_Layout.cshtml` + `site.js` (xóa badge `12` và nội dung mẫu). Build Release đạt (0 Error) và kiểm thử API + SQL Server đạt (duyệt/từ chối tạo thông báo đúng người đặt, tài khoản khác bị chặn `403`, đánh dấu đã đọc cập nhật `DaDoc = 1`).
 - **2026-12-17 (Khoa TASK-01):** Triển khai API xét duyệt yêu cầu (`SpaceBook.API/DTOs/RequestDTOs.cs`, `SpaceBook.API/Controllers/RequestsController.cs`) với phân quyền `Admin,Manager`, lọc trạng thái/tòa nhà, tìm kiếm mã/người/phòng, phân trang, xem chi tiết kèm lịch trong ngày/trùng lịch/timeline, duyệt (`POST /api/requests/{id}/approve`) và từ chối (`POST /api/requests/{id}/reject`) trong transaction kèm ghi `tbLICHSUDUYET` và `tbTHONGBAO`. Hoàn thiện MVC `SpaceBook.Web/Models/RequestModels.cs`, `SpaceBook.Web/Controllers/RequestsController.cs`, `Requests/Index.cshtml`, `Requests/Detail.cshtml`. Build Release đạt (0 Error) và kiểm thử API đạt các case 403, 404, 400 (thiếu lý do, duyệt lặp), duyệt/từ chối thành công và lưu `tbLICHSUDUYET`.

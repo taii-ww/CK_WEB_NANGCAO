@@ -1,4 +1,4 @@
-﻿namespace SpaceBook.Web.Models;
+namespace SpaceBook.Web.Models;
 
 public class LoginRequest
 {
@@ -16,8 +16,11 @@ public class LoginResponse
 
 public class ProfileViewModel
 {
-    public string TenND { get; set; } = null!;
-    public string Email { get; set; } = null!;
+    public int MaND { get; set; }
+    public string TenND { get; set; } = "";
+    public string Email { get; set; } = "";
     public string? DienThoai { get; set; }
     public string? MaDinhDanh { get; set; }
+    public string VaiTro { get; set; } = "";
+    public string TrangThai { get; set; } = "";
 }

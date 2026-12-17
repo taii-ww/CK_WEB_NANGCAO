@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SpaceBook.API.DTOs;
 
@@ -45,12 +45,45 @@ public class NguoiDungDto
     public string? DienThoai { get; set; }
 }
 
+public class AdminCreateUserDto
+{
+    [Required(ErrorMessage = "Họ tên là bắt buộc.")]
+    [MaxLength(150)]
+    public string TenND { get; set; } = null!;
+
+    [Required(ErrorMessage = "Email là bắt buộc.")]
+    [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+    [MaxLength(256)]
+    public string Email { get; set; } = null!;
+
+    [Required(ErrorMessage = "Mật khẩu ban đầu là bắt buộc.")]
+    [MinLength(6, ErrorMessage = "Mật khẩu phải có ít nhất 6 ký tự.")]
+    public string MatKhau { get; set; } = null!;
+
+    [MaxLength(50)]
+    public string? MaDinhDanh { get; set; }
+
+    [MaxLength(20)]
+    public string? DienThoai { get; set; }
+
+    [Required(ErrorMessage = "Vai trò là bắt buộc.")]
+    public string VaiTro { get; set; } = "SV";
+}
+
 public class NguoiDungUpdateDto
 {
-    [Required] public string TenND { get; set; } = null!;
+    [Required(ErrorMessage = "Họ tên là bắt buộc.")]
+    [MaxLength(150)]
+    public string TenND { get; set; } = null!;
+
+    [MaxLength(20)]
     public string? DienThoai { get; set; }
-    [Required] public string VaiTro { get; set; } = null!;
-    [Required] public string TrangThai { get; set; } = null!;
+
+    [Required(ErrorMessage = "Vai trò là bắt buộc.")]
+    public string VaiTro { get; set; } = null!;
+
+    [Required(ErrorMessage = "Trạng thái là bắt buộc.")]
+    public string TrangThai { get; set; } = null!;
 }
 
 // --- PHÒNG ---
@@ -73,13 +106,43 @@ public class PhongDto
 
 public class PhongCreateUpdateDto
 {
-    [Required] public string KyHieu { get; set; } = null!;
-    [Required] public string TenPhong { get; set; } = null!;
-    [Required] public int MaToa { get; set; }
-    [Required] public int MaLoai { get; set; }
+    [Required(ErrorMessage = "Ký hiệu phòng là bắt buộc.")]
+    [MaxLength(30)]
+    public string KyHieu { get; set; } = null!;
+
+    [Required(ErrorMessage = "Tên phòng là bắt buộc.")]
+    [MaxLength(150)]
+    public string TenPhong { get; set; } = null!;
+
+    [Required(ErrorMessage = "Tòa nhà là bắt buộc.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Mã tòa nhà không hợp lệ.")]
+    public int MaToa { get; set; }
+
+    [Required(ErrorMessage = "Loại phòng là bắt buộc.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Mã loại phòng không hợp lệ.")]
+    public int MaLoai { get; set; }
+
+    [Range(0, 200, ErrorMessage = "Tầng phải từ 0 trở lên.")]
     public int? Tang { get; set; }
-    [Range(1, 1000)] public int SucChua { get; set; }
+
+    [Range(1, 1000, ErrorMessage = "Sức chứa phải từ 1 đến 1000.")]
+    public int SucChua { get; set; }
+
+    [Required]
     public string TrangThai { get; set; } = "HoatDong";
+
+    [MaxLength(500)]
     public string? HinhAnhUrl { get; set; }
+
+    [MaxLength(1000)]
     public string? MoTa { get; set; }
+}
+
+public class GanThietBiDto
+{
+    [Range(1, int.MaxValue, ErrorMessage = "Mã thiết bị không hợp lệ.")]
+    public int MaTB { get; set; }
+
+    [Range(1, 1000, ErrorMessage = "Số lượng thiết bị phải từ 1 đến 1000.")]
+    public int SoLuong { get; set; }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
 using SpaceBook.Web.Helpers;
 using SpaceBook.Web.Models;
 
@@ -7,57 +8,101 @@ namespace SpaceBook.Web.Controllers;
 public class RoomsController : Controller
 {
     private readonly IHttpClientFactory _httpClientFactory;
+
     public RoomsController(IHttpClientFactory httpClientFactory) => _httpClientFactory = httpClientFactory;
 
-    public async Task<IActionResult> Detail(int id, [FromQuery] RoomSearchCriteria criteria)
+    private bool CanManageRooms()
     {
-        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
-        client.AddJwtToken(HttpContext.Session);
-        var model = new RoomDetailViewModel { Criteria = criteria };
-        try
-        {
-            var response = await client.GetAsync($"api/rooms/{id}");
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return NotFound();
-            response.EnsureSuccessStatusCode();
-            var detail = await response.Content.ReadFromJsonAsync<RoomSearchItem>() ?? throw new System.Text.Json.JsonException();
-            model.Room = detail;
-            model.Equipment = detail.ThietBi;
-            var day = DateTime.TryParseExact(criteria.Ngay, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var selected) ? selected : DateTime.Today;
-            model.Criteria.Ngay = day.ToString("yyyy-MM-dd");
-            var availability = await client.GetFromJsonAsync<RoomAvailabilityResponse>($"api/rooms/{id}/availability?ngay={model.Criteria.Ngay}");
-            model.Schedule = availability?.KhoangBan ?? new();
-        }
-        catch (HttpRequestException) { model.Error = "Không thể tải đầy đủ thông tin phòng từ API."; }
-        catch (System.Text.Json.JsonException) { model.Error = "Dữ liệu phòng từ API không hợp lệ."; }
-        catch (TaskCanceledException) { model.Error = "Yêu cầu tải thông tin phòng đã hết thời gian."; }
-        return View(model);
+        var role = HttpContext.Session.GetString("Role");
+        return role == "Admin" || role == "Manager";
     }
 
-    // Hàm Index duy nhất (đã hỗ trợ tìm kiếm)
-    public async Task<IActionResult> Index(string? search, int? maToa, string? trangThai)
+    private static async Task<string> ReadApiMessageAsync(HttpResponseMessage response, string fallback)
     {
-        ViewData["Title"] = "Quản lý phòng học";
-        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
-        client.AddJwtToken(HttpContext.Session);
-
         try
         {
-            var url = $"api/rooms?search={search}&maToa={maToa}&trangThai={trangThai}";
-            var rooms = await client.GetFromJsonAsync<List<PhongDto>>(url);
+            var body = await response.Content.ReadAsStringAsync();
+            if (string.IsNullOrWhiteSpace(body)) return fallback;
 
-            ViewBag.Search = search;
-            return View(rooms);
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("message", out var msg) && !string.IsNullOrWhiteSpace(msg.GetString()))
+                return msg.GetString()!;
+
+            if (doc.RootElement.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in errors.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Array && prop.Value.GetArrayLength() > 0)
+                        return prop.Value[0].GetString() ?? fallback;
+                }
+            }
         }
         catch
         {
-            TempData["Error"] = "Lỗi khi tải danh sách phòng.";
+            // Fallback khi response không phải JSON chuẩn
+        }
+
+        return fallback;
+    }
+
+    public async Task<IActionResult> Index(string? search, int? maToa, string? trangThai, string? sortBy = "kyHieu")
+    {
+        ViewData["Title"] = "Quản lý phòng học";
+        ViewBag.Search = search ?? "";
+        ViewBag.MaToa = maToa;
+        ViewBag.TrangThai = trangThai ?? "";
+        ViewBag.SortBy = sortBy ?? "kyHieu";
+
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+
+        try
+        {
+            var queryParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(search)) queryParts.Add($"search={Uri.EscapeDataString(search.Trim())}");
+            if (maToa.HasValue && maToa.Value > 0) queryParts.Add($"maToa={maToa.Value}");
+            if (!string.IsNullOrWhiteSpace(trangThai)) queryParts.Add($"trangThai={Uri.EscapeDataString(trangThai.Trim())}");
+            if (!string.IsNullOrWhiteSpace(sortBy)) queryParts.Add($"sortBy={Uri.EscapeDataString(sortBy.Trim())}");
+
+            var url = queryParts.Count > 0 ? $"api/rooms?{string.Join("&", queryParts)}" : "api/rooms";
+            var res = await client.GetAsync(url);
+
+            if (!res.IsSuccessStatusCode)
+            {
+                TempData["Error"] = await ReadApiMessageAsync(res, "Không thể tải danh sách phòng.");
+                return View(new List<PhongDto>());
+            }
+
+            var rooms = await res.Content.ReadFromJsonAsync<List<PhongDto>>();
+            return View(rooms ?? new List<PhongDto>());
+        }
+        catch
+        {
+            TempData["Error"] = "Không thể kết nối tới máy chủ API.";
             return View(new List<PhongDto>());
         }
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(IFormCollection form)
     {
+        if (!CanManageRooms())
+        {
+            TempData["Error"] = "Bạn không có quyền thêm phòng.";
+            return RedirectToAction("Index");
+        }
+
+        if (!int.TryParse(form["MaToa"].ToString(), out var maToa) ||
+            !int.TryParse(form["MaLoai"].ToString(), out var maLoai) ||
+            !int.TryParse(form["SucChua"].ToString(), out var sucChua))
+        {
+            TempData["Error"] = "Mã tòa nhà, mã loại phòng và sức chứa phải là số hợp lệ.";
+            return RedirectToAction("Index");
+        }
+
+        int? tang = int.TryParse(form["Tang"].ToString(), out var parsedTang) ? parsedTang : null;
+
         var client = _httpClientFactory.CreateClient("SpaceBookAPI");
         client.AddJwtToken(HttpContext.Session);
 
@@ -67,37 +112,48 @@ public class RoomsController : Controller
             {
                 KyHieu = form["KyHieu"].ToString(),
                 TenPhong = form["TenPhong"].ToString(),
-                MaToa = int.Parse(form["MaToa"].ToString()),
-                MaLoai = int.Parse(form["MaLoai"].ToString()),
-                Tang = string.IsNullOrEmpty(form["Tang"].ToString()) ? (int?)null : int.Parse(form["Tang"].ToString()),
-                SucChua = int.Parse(form["SucChua"].ToString()),
+                MaToa = maToa,
+                MaLoai = maLoai,
+                Tang = tang,
+                SucChua = sucChua,
                 TrangThai = form["TrangThai"].ToString(),
                 MoTa = form["MoTa"].ToString()
             };
 
             var res = await client.PostAsJsonAsync("api/rooms", payload);
-
             if (!res.IsSuccessStatusCode)
-            {
-                var errorBody = await res.Content.ReadAsStringAsync();
-                TempData["Error"] = $"Thêm phòng thất bại. Chi tiết: {errorBody}";
-            }
+                TempData["Error"] = await ReadApiMessageAsync(res, "Thêm phòng thất bại.");
             else
-            {
                 TempData["Success"] = "Thêm phòng thành công!";
-            }
         }
-        catch (Exception ex)
+        catch
         {
-            TempData["Error"] = $"Lỗi nhập liệu: {ex.Message}";
+            TempData["Error"] = "Lỗi kết nối khi thêm phòng.";
         }
 
         return RedirectToAction("Index");
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, IFormCollection form)
     {
+        if (!CanManageRooms())
+        {
+            TempData["Error"] = "Bạn không có quyền cập nhật phòng.";
+            return RedirectToAction("Index");
+        }
+
+        if (!int.TryParse(form["MaToa"].ToString(), out var maToa) ||
+            !int.TryParse(form["MaLoai"].ToString(), out var maLoai) ||
+            !int.TryParse(form["SucChua"].ToString(), out var sucChua))
+        {
+            TempData["Error"] = "Mã tòa nhà, mã loại phòng và sức chứa phải là số hợp lệ.";
+            return RedirectToAction("Index");
+        }
+
+        int? tang = int.TryParse(form["Tang"].ToString(), out var parsedTang) ? parsedTang : null;
+
         var client = _httpClientFactory.CreateClient("SpaceBookAPI");
         client.AddJwtToken(HttpContext.Session);
 
@@ -107,42 +163,53 @@ public class RoomsController : Controller
             {
                 KyHieu = form["KyHieu"].ToString(),
                 TenPhong = form["TenPhong"].ToString(),
-                MaToa = int.Parse(form["MaToa"].ToString()),
-                MaLoai = int.Parse(form["MaLoai"].ToString()),
-                Tang = string.IsNullOrEmpty(form["Tang"].ToString()) ? (int?)null : int.Parse(form["Tang"].ToString()),
-                SucChua = int.Parse(form["SucChua"].ToString()),
+                MaToa = maToa,
+                MaLoai = maLoai,
+                Tang = tang,
+                SucChua = sucChua,
                 TrangThai = form["TrangThai"].ToString(),
                 MoTa = form["MoTa"].ToString()
             };
 
             var res = await client.PutAsJsonAsync($"api/rooms/{id}", payload);
-
             if (!res.IsSuccessStatusCode)
-            {
-                var errorBody = await res.Content.ReadAsStringAsync();
-                TempData["Error"] = $"Sửa phòng thất bại: {errorBody}";
-            }
-            else TempData["Success"] = "Cập nhật phòng thành công!";
+                TempData["Error"] = await ReadApiMessageAsync(res, "Cập nhật phòng thất bại.");
+            else
+                TempData["Success"] = "Cập nhật phòng thành công!";
         }
-        catch (Exception ex) { TempData["Error"] = $"Lỗi nhập liệu: {ex.Message}"; }
+        catch
+        {
+            TempData["Error"] = "Lỗi kết nối khi cập nhật phòng.";
+        }
 
         return RedirectToAction("Index");
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
+        if (!CanManageRooms())
+        {
+            TempData["Error"] = "Bạn không có quyền xóa phòng.";
+            return RedirectToAction("Index");
+        }
+
         var client = _httpClientFactory.CreateClient("SpaceBookAPI");
         client.AddJwtToken(HttpContext.Session);
 
-        var res = await client.DeleteAsync($"api/rooms/{id}");
-
-        if (!res.IsSuccessStatusCode)
+        try
         {
-            var errorBody = await res.Content.ReadAsStringAsync();
-            TempData["Error"] = $"Xóa thất bại: {errorBody}";
+            var res = await client.DeleteAsync($"api/rooms/{id}");
+            if (!res.IsSuccessStatusCode)
+                TempData["Error"] = await ReadApiMessageAsync(res, "Xóa phòng thất bại.");
+            else
+                TempData["Success"] = "Xóa phòng thành công!";
         }
-        else TempData["Success"] = "Xóa phòng thành công!";
+        catch
+        {
+            TempData["Error"] = "Lỗi kết nối khi xóa phòng.";
+        }
 
         return RedirectToAction("Index");
     }

@@ -1,4 +1,4 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
@@ -95,20 +95,48 @@ public class AuthController : ControllerBase
     }
 
     [Authorize]
+    [HttpGet("profile")]
+    public async Task<IActionResult> GetProfile()
+    {
+        var maNdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(maNdClaim) || !int.TryParse(maNdClaim, out int maNd))
+            return Unauthorized(new { message = "Không xác định được tài khoản từ token." });
+
+        var user = await _context.TbNguoidungs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.MaNd == maNd);
+
+        if (user == null)
+            return NotFound(new { message = "Không tìm thấy thông tin tài khoản." });
+
+        return Ok(new UserProfileDto
+        {
+            MaND = user.MaNd,
+            TenND = user.TenNd,
+            Email = user.Email,
+            MaDinhDanh = user.MaDinhDanh,
+            DienThoai = user.DienThoai,
+            VaiTro = user.VaiTro,
+            TrangThai = user.TrangThai
+        });
+    }
+
+    [Authorize]
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
     {
-        var maNdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(maNdClaim) || !int.TryParse(maNdClaim, out int maNd)) return Unauthorized();
+        var maNdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(maNdClaim) || !int.TryParse(maNdClaim, out int maNd))
+            return Unauthorized();
 
         var user = await _context.TbNguoidungs.FindAsync(maNd);
-        if (user == null) return NotFound();
+        if (user == null) return NotFound(new { message = "Không tìm thấy tài khoản." });
 
-        user.TenNd = dto.TenND;
-        user.DienThoai = dto.DienThoai;
+        user.TenNd = dto.TenND.Trim();
+        user.DienThoai = string.IsNullOrWhiteSpace(dto.DienThoai) ? null : dto.DienThoai.Trim();
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Cập nhật thành công", tenND = user.TenNd });
+        return Ok(new { message = "Cập nhật thành công", tenND = user.TenNd, dienThoai = user.DienThoai });
     }
 
     private string GenerateJwtToken(TbNguoidung user)
