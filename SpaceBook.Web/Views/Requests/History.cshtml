@@ -1,5 +1,30 @@
-﻿@{
+@model SpaceBook.Web.Models.PagedApprovalHistoryResponseDto
+@{
     ViewData["Title"] = "Lịch sử xét duyệt";
+    var search = ViewBag.Search as string ?? "";
+    var hanhDong = ViewBag.HanhDong as string ?? "";
+    var ngay = ViewBag.Ngay as string ?? "";
+
+    string BuildUrl(int targetPage)
+    {
+        var parts = new List<string> { $"page={targetPage}" };
+        if (!string.IsNullOrWhiteSpace(search)) parts.Add($"search={Uri.EscapeDataString(search)}");
+        if (!string.IsNullOrWhiteSpace(hanhDong)) parts.Add($"hanhDong={Uri.EscapeDataString(hanhDong)}");
+        if (!string.IsNullOrWhiteSpace(ngay)) parts.Add($"ngay={Uri.EscapeDataString(ngay)}");
+        return $"/Requests/History?{string.Join("&", parts)}";
+    }
+
+    string RoleLabel(string role) => role switch
+    {
+        "Admin" => "Quản trị viên",
+        "Manager" => "Nhân viên quản lý",
+        "GV" => "Giảng viên",
+        "SV" => "Sinh viên",
+        _ => role
+    };
+
+    var startItem = Model.TotalCount == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+    var endItem = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
 }
 
 <div class="sb-page-heading">
@@ -7,28 +32,41 @@
         <h1>Lịch sử xét duyệt</h1>
         <p>Theo dõi nhật ký phê duyệt và từ chối các yêu cầu đặt phòng.</p>
     </div>
-    <div class="sb-heading-actions">
-        <button class="btn-sb" onclick="showToast('Đã xuất lịch sử xét duyệt')">
-            <i class="bi bi-download"></i> Xuất dữ liệu
-        </button>
-    </div>
 </div>
 
 <section class="sb-panel">
     <!-- Filters -->
-    <div style="display:flex; align-items:center; gap:12px; padding:20px;">
-        <div style="position:relative; display:flex; align-items:center; flex:1; max-width:350px; color:#94a0b2;">
+    <form method="get" asp-controller="Requests" asp-action="History" style="display:flex; align-items:center; gap:12px; padding:20px; flex-wrap:wrap;">
+        <div style="position:relative; display:flex; align-items:center; flex:1; min-width:220px; max-width:350px; color:#94a0b2;">
             <i class="bi bi-search" style="position:absolute; left:12px;"></i>
-            <input placeholder="Tìm theo mã yêu cầu, người xử lý..." style="padding-left:38px; width:100%;" />
+            <input name="search" value="@search" placeholder="Tìm theo mã yêu cầu, người xử lý..." style="padding-left:38px; width:100%;" />
         </div>
-        <select style="width:auto; font-size:11px;">
-            <option>Tất cả hành động</option>
-            <option>Phê duyệt</option>
-            <option>Từ chối</option>
+        <select name="hanhDong" style="width:auto; font-size:11px;">
+            <option value="">Tất cả hành động</option>
+            @if (hanhDong == "Duyet")
+            {
+                <option value="Duyet" selected>Phê duyệt</option>
+            }
+            else
+            {
+                <option value="Duyet">Phê duyệt</option>
+            }
+            @if (hanhDong == "TuChoi")
+            {
+                <option value="TuChoi" selected>Từ chối</option>
+            }
+            else
+            {
+                <option value="TuChoi">Từ chối</option>
+            }
         </select>
-        <input type="date" style="width:auto;" />
-        <button class="btn-sb"><i class="bi bi-filter"></i> Bộ lọc</button>
-    </div>
+        <input name="ngay" type="date" value="@ngay" style="width:auto;" />
+        <button type="submit" class="btn-sb primary"><i class="bi bi-filter"></i> Lọc</button>
+        @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(hanhDong) || !string.IsNullOrWhiteSpace(ngay))
+        {
+            <a href="/Requests/History" class="btn-sb" style="text-decoration:none;">Đặt lại</a>
+        }
+    </form>
 
     <!-- Table -->
     <div class="sb-table-scroll">
@@ -44,43 +82,45 @@
                 </tr>
             </thead>
             <tbody>
-                @{
-                    var logs = new[] {
-                new { LogId = "LOG001", ReqId = "BK-2024-0126", Admin = "Lê Văn Bình", Role = "Quản lý", Action = "Phê duyệt", Time = "24/10/2024 10:15", Note = "Đã kiểm tra phòng trống." },
-                new { LogId = "LOG002", ReqId = "BK-2024-0124", Admin = "Lê Văn Bình", Role = "Quản lý", Action = "Từ chối", Time = "24/10/2024 09:30", Note = "Trùng lịch hội thảo của khoa." },
-                new { LogId = "LOG003", ReqId = "BK-2024-0121", Admin = "Phạm Quốc Huy", Role = "Admin", Action = "Phê duyệt", Time = "23/10/2024 14:00", Note = "" }
-                        };
-                }
-                @foreach (var log in logs)
+                @if (Model.Items.Count == 0)
                 {
-                    var isApprove = log.Action == "Phê duyệt";
-                    var badge = isApprove ? "green" : "red";
-                    var icon = isApprove ? "check-circle" : "x-circle";
-
                     <tr>
-                        <td style="color:#8a96a8;">@log.LogId</td>
-                        <td><a href="/Requests/Detail" class="sb-text-link">#@log.ReqId.Replace("BK-2024-", "BK")</a></td>
-                        <td>
-                            <div style="display:flex; align-items:center; gap:9px;">
-                                <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@log.Admin.Substring(0, 2)</span>
-                                <div><strong>@log.Admin</strong><small>@log.Role</small></div>
-                            </div>
-                        </td>
-                        <td>
-                            <span class="sb-badge @badge"><i class="bi bi-@icon" style="margin-right:3px;"></i>@log.Action</span>
-                        </td>
-                        <td>@log.Time</td>
-                        <td style="color:#8a96a8; max-width:200px; white-space:normal;">
-                            @if (string.IsNullOrEmpty(log.Note))
-                            {
-                                <span>—</span>
-                            }
-                            else
-                            {
-                                @log.Note
-                            }
+                        <td colspan="6" style="text-align:center; padding:32px; color:#8b98aa;">
+                            Chưa có lịch sử xét duyệt phù hợp với bộ lọc hiện tại.
                         </td>
                     </tr>
+                }
+                else
+                {
+                    foreach (var log in Model.Items)
+                    {
+                        var isApprove = log.HanhDong == "Duyet";
+                        var badge = isApprove ? "green" : "red";
+                        var icon = isApprove ? "check-circle" : "x-circle";
+                        var actionText = isApprove ? "Phê duyệt" : "Từ chối";
+                        var initials = string.Join("", log.TenAdmin.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(x => x[0]));
+
+                        <tr>
+                            <td style="color:#8a96a8;">#@log.MaLog</td>
+                            <td>
+                                <a href="/Requests/Detail/@log.MaLich" class="sb-text-link">#@log.MaLich</a>
+                                <small style="display:block; color:#8b98aa; font-size:9px;">@log.KyHieuPhong · @log.TenNguoiDat</small>
+                            </td>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:9px;">
+                                    <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@initials</span>
+                                    <div><strong>@log.TenAdmin</strong><small>@RoleLabel(log.VaiTroAdmin)</small></div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="sb-badge @badge"><i class="bi bi-@icon" style="margin-right:3px;"></i>@actionText</span>
+                            </td>
+                            <td>@log.ThoiGianDuyet.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td style="color:#8a96a8; max-width:260px; white-space:normal;">
+                                @(string.IsNullOrWhiteSpace(log.GhiChu) ? "—" : log.GhiChu)
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
@@ -88,11 +128,21 @@
 
     <!-- Pagination -->
     <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #edf0f5; padding:16px 20px; font-size:10px; color:#8b98aa;">
-        <span>Hiển thị 1–3 trong 3 bản ghi</span>
+        <span>Hiển thị @startItem–@endItem trong @Model.TotalCount bản ghi</span>
         <div style="display:flex; gap:5px;">
-            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center;">‹</button>
-            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; background:#edf3ff; border-color:#d6e3ff; color:#2563eb;">1</button>
-            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center;">›</button>
+            @if (Model.Page > 1)
+            {
+                <a href="@BuildUrl(Model.Page - 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">‹</a>
+            }
+            @for (var p = 1; p <= Model.TotalPages; p++)
+            {
+                var activeStyle = p == Model.Page ? "background:#edf3ff; border-color:#d6e3ff; color:#2563eb;" : "";
+                <a href="@BuildUrl(p)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none; @activeStyle">@p</a>
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a href="@BuildUrl(Model.Page + 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">›</a>
+            }
         </div>
     </div>
 </section>

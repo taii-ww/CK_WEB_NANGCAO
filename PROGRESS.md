@@ -26,7 +26,7 @@
 - [ ] API Đặt phòng (`POST /api/lichdat`) kèm kiểm tra trùng lịch (`409 Conflict`), chặn quá khứ & phòng bảo trì — **chưa có**
 - [ ] API Lịch đặt cá nhân & Hủy lịch trước giờ — **chưa có**
 - [x] API Duyệt / Từ chối lịch (`Admin,Manager`) + ghi `tbLICHSUDUYET` + tạo `tbTHONGBAO` — **đã triển khai `SpaceBook.API/Controllers/RequestsController.cs` và nối `Requests/Index`, `Requests/Detail` ở MVC**
-- [ ] API Thông báo (lấy danh sách, đánh dấu đã đọc) — **chưa có**
+- [x] API Thông báo (lấy danh sách, số chưa đọc, đánh dấu đã đọc kèm kiểm tra quyền sở hữu) — **đã triển khai `SpaceBook.API/Controllers/NotificationsController.cs` và nối chuông thông báo `_Layout.cshtml` qua MVC proxy**
 
 ### Giai đoạn 3: Giao diện (ASP.NET Core MVC)
 - [x] Cấu hình `AddHttpClient` và `AddSession` lưu JWT thật phía server — JWT thật trong Session, gắn Bearer khi gọi API
@@ -63,6 +63,7 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-17 (Khoa TASK-02):** Triển khai lịch sử xét duyệt (`GET /api/requests/history` tìm mã/người xử lý, lọc hành động/ngày, phân trang) và thông báo (`SpaceBook.API/Controllers/NotificationsController.cs`: `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read` kiểm tra quyền sở hữu `403`). Nối `Requests/History.cshtml`, tạo MVC proxy `SpaceBook.Web/Controllers/NotificationsController.cs`, cập nhật chuông thông báo thật và badge chưa đọc trong `_Layout.cshtml` + `site.js` (xóa badge `12` và nội dung mẫu). Build Release đạt (0 Error) và kiểm thử API + SQL Server đạt (duyệt/từ chối tạo thông báo đúng người đặt, tài khoản khác bị chặn `403`, đánh dấu đã đọc cập nhật `DaDoc = 1`).
 - **2026-12-17 (Khoa TASK-01):** Triển khai API xét duyệt yêu cầu (`SpaceBook.API/DTOs/RequestDTOs.cs`, `SpaceBook.API/Controllers/RequestsController.cs`) với phân quyền `Admin,Manager`, lọc trạng thái/tòa nhà, tìm kiếm mã/người/phòng, phân trang, xem chi tiết kèm lịch trong ngày/trùng lịch/timeline, duyệt (`POST /api/requests/{id}/approve`) và từ chối (`POST /api/requests/{id}/reject`) trong transaction kèm ghi `tbLICHSUDUYET` và `tbTHONGBAO`. Hoàn thiện MVC `SpaceBook.Web/Models/RequestModels.cs`, `SpaceBook.Web/Controllers/RequestsController.cs`, `Requests/Index.cshtml`, `Requests/Detail.cshtml`. Build Release đạt (0 Error) và kiểm thử API đạt các case 403, 404, 400 (thiếu lý do, duyệt lặp), duyệt/từ chối thành công và lưu `tbLICHSUDUYET`.
 - **2026-12-17 (Đợt 1A):** Sửa [SpaceBook.Web/Views/Shared/_Layout.cshtml](SpaceBook.Web/Views/Shared/_Layout.cshtml) (xóa thẻ `<footer>` và `</main>` bị lặp, chuyển link `AIForecast` trên menu Admin sang `/Analytics/Index` tránh 404); hoàn thiện cấu trúc HTML/CSS, hiển thị lỗi `ViewBag.Error` và validation cho [SpaceBook.Web/Views/Auth/Register.cshtml](SpaceBook.Web/Views/Auth/Register.cshtml) đồng bộ với `Login.cshtml`. Build `SpaceBook.Web` và `SpaceBook.sln` ở chế độ Release thành công (0 Error). Còn tồn tại các lỗi logic cho Đợt 1B (`Profile/Index`, `AuthController.UpdateProfile`, `Entities/Index`, `AuthMiddleware`, `CatalogController`).
 - **2026-12-02:** Chấp nhận bản sửa task-02/task-03 (chưa commit): thêm `PUT api/auth/profile`, CRUD + tìm kiếm phòng/danh mục, sửa/xóa, gán thiết bị; build đạt. Tick `[x]` TASK-02/TASK-03 trong `Docs/Task/Tai.md` với ghi chú châm chước quên MK + Remember Me và các điểm vệ sinh code còn lại.

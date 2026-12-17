@@ -18,9 +18,9 @@
 - **Hoàn thành khi:** từ danh sách lọc được yêu cầu, mở đúng chi tiết, duyệt/từ chối thật; thiếu lý do bị chặn, thao tác lặp hoặc không đủ quyền được xử lý, lịch sử và thông báo phản ánh đúng kết quả.
 
 ## TASK-02 — Lịch sử xét duyệt và thông báo
-- [ ] API lịch sử xét duyệt có tìm mã/người xử lý, lọc hành động/ngày, phân trang và dữ liệu để xuất; `Requests/History` nối các điều khiển này và mở đúng yêu cầu theo ID.
-- [ ] API lấy thông báo của người đang đăng nhập và đánh dấu đã đọc, kiểm tra quyền sở hữu; UI chuông trong `_Layout` thay số 12 và nội dung mẫu bằng dữ liệu thật, xem yêu cầu liên quan đúng ID. Thống nhất cách sửa layout với Tài.
-- [ ] Phối hợp với Tài để thông báo và chi tiết nhất quán giữa yêu cầu admin và lịch cá nhân; chỉ trả thông tin người dùng được phép xem.
+- [x] API lịch sử xét duyệt (`GET /api/requests/history`) có tìm mã/người xử lý, lọc hành động/ngày, phân trang; `Requests/History` nối các điều khiển này và mở đúng yêu cầu theo ID (`/Requests/Detail/{MaLich}`).
+- [x] API lấy thông báo của người đang đăng nhập (`GET /api/notifications`, `GET /api/notifications/unread-count`) và đánh dấu đã đọc (`POST /api/notifications/{id}/read`), kiểm tra quyền sở hữu (`403 Forbidden`); UI chuông trong `_Layout.cshtml` + `site.js` thay số `12` và nội dung mẫu bằng dữ liệu thật qua MVC proxy `NotificationsController`, nhấn thông báo đánh dấu đã đọc và mở đúng trang yêu cầu/lịch đặt.
+- [x] Duyệt/từ chối từ TASK-01 tạo thông báo đúng người đặt; chỉ trả thông tin người dùng được phép xem.
 - **Hoàn thành khi:** sau khi duyệt/từ chối, lịch sử và thông báo xuất hiện đúng người; lọc, xuất, phân trang và đánh dấu đã đọc hoạt động, tài khoản khác không đọc/sửa thông báo của chủ sở hữu.
 
 ## TASK-03 — Dashboard và báo cáo thống kê

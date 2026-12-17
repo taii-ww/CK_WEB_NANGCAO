@@ -116,11 +116,7 @@
                     <a class="sb-nav-item @(isActive ? "active" : "")" href="@url">
                         <i class="bi bi-@IconClass(item.icon)"></i>
                         <span>@item.label</span>
-                        @if (item.id == "Requests" && item.action == "Index")
-                        {
-                            <b>12</b>
-                        }
-                        @if (isActive && !(item.id == "Requests" && item.action == "Index"))
+                        @if (isActive)
                         {
                             <span class="sb-active-dot"></span>
                         }
@@ -163,15 +159,19 @@
                 </div>
                 <div class="sb-header-right">
 
-                    <div class="sb-notification-wrap">
-                        <button type="button" class="sb-icon-btn sb-bell" onclick="toggleNotice()">
-                            <i class="bi bi-bell"></i><i class="sb-bell-dot"></i>
+                    <div class="sb-notification-wrap" data-role="@role">
+                        <button type="button" class="sb-icon-btn sb-bell" onclick="toggleNotice()" aria-label="Thông báo">
+                            <i class="bi bi-bell"></i>
+                            <span id="noticeBadge" hidden style="position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#ef4444; color:#fff; font-size:9px; font-weight:700; line-height:16px; text-align:center;">0</span>
                         </button>
-                        <div class="sb-notification-popover" id="noticePopover" hidden>
-                            <h3>Thông báo mới</h3>
-                            <p>Nguyễn Văn An vừa gửi yêu cầu đặt phòng A101.</p>
-                            <small>25 phút trước</small>
-                            <a asp-controller="Requests" asp-action="Index" class="sb-text-link">Xem yêu cầu →</a>
+                        <div class="sb-notification-popover" id="noticePopover" hidden style="width:320px; max-height:380px; overflow-y:auto;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <h3 style="margin:0;">Thông báo</h3>
+                                <small id="noticeUnreadLabel" style="color:#64748b;"></small>
+                            </div>
+                            <div id="noticeList" style="display:flex; flex-direction:column; gap:8px;">
+                                <small style="color:#94a3b8;">Đang tải thông báo...</small>
+                            </div>
                         </div>
                     </div>
 

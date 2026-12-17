@@ -91,13 +91,49 @@ public class RequestsController : Controller
         }
     }
 
-    public IActionResult History()
+    public async Task<IActionResult> History(string? search, string? hanhDong, DateTime? ngay, int page = 1, int pageSize = 10)
     {
         if (!HasReviewPermission())
             return RedirectToAction("Index", "Dashboard");
 
         ViewData["Title"] = "Lịch sử xét duyệt";
-        return View();
+        ViewBag.Search = search ?? "";
+        ViewBag.HanhDong = hanhDong ?? "";
+        ViewBag.Ngay = ngay?.ToString("yyyy-MM-dd") ?? "";
+
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+
+        try
+        {
+            var queryParts = new List<string>
+            {
+                $"page={page}",
+                $"pageSize={pageSize}"
+            };
+
+            if (!string.IsNullOrWhiteSpace(search))
+                queryParts.Add($"search={Uri.EscapeDataString(search)}");
+            if (!string.IsNullOrWhiteSpace(hanhDong))
+                queryParts.Add($"hanhDong={Uri.EscapeDataString(hanhDong)}");
+            if (ngay.HasValue)
+                queryParts.Add($"ngay={ngay.Value:yyyy-MM-dd}");
+
+            var response = await client.GetAsync($"api/requests/history?{string.Join("&", queryParts)}");
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["Error"] = await ReadApiMessageAsync(response, "Không thể tải lịch sử xét duyệt.");
+                return View(new PagedApprovalHistoryResponseDto { Page = 1, PageSize = pageSize, TotalPages = 1 });
+            }
+
+            var data = await response.Content.ReadFromJsonAsync<PagedApprovalHistoryResponseDto>();
+            return View(data ?? new PagedApprovalHistoryResponseDto { Page = 1, PageSize = pageSize, TotalPages = 1 });
+        }
+        catch
+        {
+            TempData["Error"] = "Không thể kết nối tới máy chủ API.";
+            return View(new PagedApprovalHistoryResponseDto { Page = 1, PageSize = pageSize, TotalPages = 1 });
+        }
     }
 
     public async Task<IActionResult> Detail(int id)

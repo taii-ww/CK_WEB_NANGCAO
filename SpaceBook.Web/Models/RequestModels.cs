@@ -73,3 +73,26 @@ public class RequestDetailDto
     public List<RoomDaySlotDto> LichTrongNgay { get; set; } = new();
     public List<RequestHistoryLogDto> LichSuDuyet { get; set; } = new();
 }
+
+public class ApprovalHistoryItemDto
+{
+    public int MaLog { get; set; }
+    public int MaLich { get; set; }
+    public int MaAdmin { get; set; }
+    public string TenAdmin { get; set; } = null!;
+    public string VaiTroAdmin { get; set; } = null!;
+    public DateTime ThoiGianDuyet { get; set; }
+    public string HanhDong { get; set; } = null!;
+    public string? GhiChu { get; set; }
+    public string KyHieuPhong { get; set; } = null!;
+    public string TenNguoiDat { get; set; } = null!;
+}
+
+public class PagedApprovalHistoryResponseDto
+{
+    public List<ApprovalHistoryItemDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages { get; set; }
+}

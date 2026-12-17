@@ -110,6 +110,93 @@ public class RequestsController : ControllerBase
         });
     }
 
+    [HttpGet("history")]
+    public async Task<IActionResult> GetHistory(
+        [FromQuery] string? search,
+        [FromQuery] string? hanhDong,
+        [FromQuery] DateTime? ngay,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 10;
+        if (pageSize > 100) pageSize = 100;
+
+        var query = _context.TbLichsuduyets
+            .AsNoTracking()
+            .Include(log => log.MaAdminNavigation)
+            .Include(log => log.MaLichNavigation)
+                .ThenInclude(l => l.MaPhongNavigation)
+            .Include(log => log.MaLichNavigation)
+                .ThenInclude(l => l.MaNdNavigation)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(hanhDong))
+        {
+            var action = hanhDong.Trim();
+            query = query.Where(log => log.HanhDong == action);
+        }
+
+        if (ngay.HasValue)
+        {
+            var start = ngay.Value.Date;
+            var end = start.AddDays(1);
+            query = query.Where(log => log.ThoiGianDuyet >= start && log.ThoiGianDuyet < end);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var keyword = search.Trim();
+            var normalizedIdText = keyword
+                .Replace("#", "", StringComparison.OrdinalIgnoreCase)
+                .Replace("BK", "", StringComparison.OrdinalIgnoreCase)
+                .Replace("LOG", "", StringComparison.OrdinalIgnoreCase)
+                .Trim();
+
+            var hasNumericId = int.TryParse(normalizedIdText, out var parsedId);
+
+            query = query.Where(log =>
+                (hasNumericId && (log.MaLich == parsedId || log.MaLog == parsedId)) ||
+                log.MaLich.ToString().Contains(keyword) ||
+                log.MaAdminNavigation.TenNd.Contains(keyword) ||
+                log.MaAdminNavigation.Email.Contains(keyword) ||
+                log.MaLichNavigation.MaNdNavigation.TenNd.Contains(keyword));
+        }
+
+        var totalCount = await query.CountAsync();
+        var totalPages = totalCount == 0 ? 1 : (int)Math.Ceiling(totalCount / (double)pageSize);
+        if (page > totalPages) page = totalPages;
+
+        var items = await query
+            .OrderByDescending(log => log.ThoiGianDuyet)
+            .ThenByDescending(log => log.MaLog)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(log => new ApprovalHistoryItemDto
+            {
+                MaLog = log.MaLog,
+                MaLich = log.MaLich,
+                MaAdmin = log.MaAdmin,
+                TenAdmin = log.MaAdminNavigation.TenNd,
+                VaiTroAdmin = log.MaAdminNavigation.VaiTro,
+                ThoiGianDuyet = log.ThoiGianDuyet,
+                HanhDong = log.HanhDong,
+                GhiChu = log.GhiChu,
+                KyHieuPhong = log.MaLichNavigation.MaPhongNavigation.KyHieu,
+                TenNguoiDat = log.MaLichNavigation.MaNdNavigation.TenNd
+            })
+            .ToListAsync();
+
+        return Ok(new PagedApprovalHistoryResponseDto
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+            TotalPages = totalPages
+        });
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -205,7 +292,7 @@ public class RequestsController : ControllerBase
         var maAdminClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(maAdminClaim) || !int.TryParse(maAdminClaim, out var maAdmin))
             return Unauthorized(new { message = "Không xác định được tài khoản xử lý." });
-
+        //Ngăn chặn tình trạng 2 admin cùng phê duyệt 1 yêu cầu trong cùng 1 thời điểm, gây ra lỗi trùng lịch. Sử dụng transaction với IsolationLevel.Serializable để đảm bảo tính nhất quán dữ liệu.
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         var lich = await _context.TbLichdats
@@ -220,7 +307,7 @@ public class RequestsController : ControllerBase
 
         if (lich.MaPhongNavigation.TrangThai == "BaoTri")
             return BadRequest(new { message = "Phòng đang bảo trì, không thể phê duyệt yêu cầu." });
-
+        //Trùng giờ
         var conflict = await _context.TbLichdats.AnyAsync(l =>
             l.MaLich != lich.MaLich &&
             l.MaPhong == lich.MaPhong &&
@@ -266,9 +353,10 @@ public class RequestsController : ControllerBase
     [HttpPost("{id}/reject")]
     public async Task<IActionResult> Reject(int id, [FromBody] RejectRequestDto dto)
     {
+        //Bắt buộc phải có lý do từ chối, nếu không có thì trả về lỗi BadRequest
         if (dto == null || string.IsNullOrWhiteSpace(dto.LyDoTuChoi))
             return BadRequest(new { message = "Lý do từ chối là bắt buộc." });
-
+        //Xác định vai trò người thực hiện
         var maAdminClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(maAdminClaim) || !int.TryParse(maAdminClaim, out var maAdmin))
             return Unauthorized(new { message = "Không xác định được tài khoản xử lý." });
@@ -281,7 +369,7 @@ public class RequestsController : ControllerBase
 
         if (lich == null)
             return NotFound(new { message = "Không tìm thấy yêu cầu đặt phòng." });
-
+        //Yêu cầu chỉ có thể từ chối khi đang ở trạng thái "ChoDuyet", nếu không thì trả về lỗi BadRequest
         if (lich.TrangThai != "ChoDuyet")
             return BadRequest(new { message = $"Yêu cầu đang ở trạng thái '{lich.TrangThai}', không thể từ chối lại." });
 
