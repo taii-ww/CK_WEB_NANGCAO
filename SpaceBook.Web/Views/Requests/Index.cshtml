@@ -1,5 +1,40 @@
-﻿@{
+@model SpaceBook.Web.Models.PagedRequestsResponseDto
+@{
     ViewData["Title"] = "Yêu cầu đặt phòng";
+    var trangThai = ViewBag.TrangThai as string ?? "";
+    var search = ViewBag.Search as string ?? "";
+    int? maToa = ViewBag.MaToa as int?;
+    var buildings = ViewBag.Buildings as List<SpaceBook.Web.Models.ToaNhaDto> ?? new List<SpaceBook.Web.Models.ToaNhaDto>();
+
+    string BuildUrl(string? status, int targetPage)
+    {
+        var parts = new List<string> { $"page={targetPage}" };
+        if (!string.IsNullOrWhiteSpace(status)) parts.Add($"trangThai={Uri.EscapeDataString(status)}");
+        if (!string.IsNullOrWhiteSpace(search)) parts.Add($"search={Uri.EscapeDataString(search)}");
+        if (maToa.HasValue && maToa.Value > 0) parts.Add($"maToa={maToa.Value}");
+        return $"/Requests/Index?{string.Join("&", parts)}";
+    }
+
+    (string label, string badgeClass) StatusInfo(string status) => status switch
+    {
+        "ChoDuyet" => ("Chờ duyệt", "amber"),
+        "DaDuyet" => ("Đã duyệt", "green"),
+        "TuChoi" => ("Từ chối", "red"),
+        "Huy" => ("Đã hủy", "gray"),
+        _ => (status, "gray")
+    };
+
+    string RoleLabel(string role) => role switch
+    {
+        "Admin" => "Quản trị viên",
+        "Manager" => "Nhân viên quản lý",
+        "GV" => "Giảng viên",
+        "SV" => "Sinh viên",
+        _ => role
+    };
+
+    var startItem = Model.TotalCount == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+    var endItem = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
 }
 
 <div class="sb-page-heading">
@@ -7,38 +42,77 @@
         <h1>@ViewData["Title"]</h1>
         <p>Theo dõi và quản lý các yêu cầu đặt phòng một cách tập trung.</p>
     </div>
-    <div class="sb-heading-actions">
-        <button class="btn-sb" onclick="showToast('Đã xuất dữ liệu thành công!')">
-            <i class="bi bi-download"></i> Xuất dữ liệu
-        </button>
-    </div>
 </div>
 
 <section class="sb-panel">
     <!-- Tabs -->
     <div style="display:flex; gap:26px; padding:0 22px; border-bottom:1px solid #e8edf4; overflow-x:auto;">
-        <button style="padding:19px 0 16px; color:#2563eb; font-size:11px; border-bottom:2px solid #2563eb; display:flex; align-items:center; gap:8px; white-space:nowrap;">
-            Tất cả
-        </button>
-        <button style="padding:19px 0 16px; color:#8491a6; font-size:11px; border-bottom:2px solid transparent; display:flex; align-items:center; gap:8px; white-space:nowrap;">
-            Chờ duyệt <span style="background:#fff2db; color:#cd952a; padding:2px 5px; border-radius:4px; font-size:9px;">2</span>
-        </button>
-        <button style="padding:19px 0 16px; color:#8491a6; font-size:11px; border-bottom:2px solid transparent; white-space:nowrap;">Đã duyệt</button>
-        <button style="padding:19px 0 16px; color:#8491a6; font-size:11px; border-bottom:2px solid transparent; white-space:nowrap;">Từ chối</button>
-        <button style="padding:19px 0 16px; color:#8491a6; font-size:11px; border-bottom:2px solid transparent; white-space:nowrap;">Đã hủy</button>
-        <button style="padding:19px 0 16px; color:#8491a6; font-size:11px; border-bottom:2px solid transparent; white-space:nowrap;">Hoàn thành</button>
+        @{
+            var tabs = new (string key, string label)[]
+            {
+                ("", "Tất cả"),
+                ("ChoDuyet", "Chờ duyệt"),
+                ("DaDuyet", "Đã duyệt"),
+                ("TuChoi", "Từ chối"),
+                ("Huy", "Đã hủy")
+            };
+        }
+        @foreach (var tab in tabs)
+        {
+            var isActive = string.Equals(trangThai, tab.key, StringComparison.OrdinalIgnoreCase);
+            var tabColor = isActive ? "#2563eb" : "#8491a6";
+            var tabBorder = isActive ? "#2563eb" : "transparent";
+            <a href="@BuildUrl(tab.key, 1)"
+               style="padding:19px 0 16px; color:@tabColor; font-size:11px; border-bottom:2px solid @tabBorder; display:flex; align-items:center; gap:8px; white-space:nowrap; text-decoration:none; font-weight:@(isActive ? "600" : "500");">
+                @tab.label
+                @if (tab.key == "ChoDuyet" && Model.PendingCount > 0)
+                {
+                    <span style="background:#fff2db; color:#cd952a; padding:2px 5px; border-radius:4px; font-size:9px;">@Model.PendingCount</span>
+                }
+            </a>
+        }
     </div>
 
     <!-- Filters -->
-    <div style="display:flex; align-items:center; gap:12px; padding:20px;">
-        <div style="position:relative; display:flex; align-items:center; flex:1; max-width:350px; color:#94a0b2;">
+    <form method="get" asp-controller="Requests" asp-action="Index" style="display:flex; align-items:center; gap:12px; padding:20px; flex-wrap:wrap;">
+        <div style="position:relative; display:flex; align-items:center; flex:1; min-width:220px; max-width:350px; color:#94a0b2;">
             <i class="bi bi-search" style="position:absolute; left:12px;"></i>
-            <input placeholder="Tìm kiếm theo mã, tên..." style="padding-left:38px; width:100%;" />
+            <input name="search" value="@search" placeholder="Tìm theo mã lịch, người đặt, phòng..." style="padding-left:38px; width:100%;" />
         </div>
-        <select style="width:auto; font-size:11px;"><option>Tất cả tòa nhà</option></select>
-        <select style="width:auto; font-size:11px;"><option>Tất cả trạng thái</option></select>
-        <button class="btn-sb"><i class="bi bi-filter"></i> Bộ lọc</button>
-    </div>
+        <select name="maToa" style="width:auto; font-size:11px;">
+            <option value="">Tất cả tòa nhà</option>
+            @foreach (var b in buildings)
+            {
+                if (maToa == b.MaToa)
+                {
+                    <option value="@b.MaToa" selected>@b.TenToa</option>
+                }
+                else
+                {
+                    <option value="@b.MaToa">@b.TenToa</option>
+                }
+            }
+        </select>
+        <select name="trangThai" style="width:auto; font-size:11px;">
+            <option value="">Tất cả trạng thái</option>
+            @foreach (var tab in tabs.Where(t => !string.IsNullOrEmpty(t.key)))
+            {
+                if (string.Equals(trangThai, tab.key, StringComparison.OrdinalIgnoreCase))
+                {
+                    <option value="@tab.key" selected>@tab.label</option>
+                }
+                else
+                {
+                    <option value="@tab.key">@tab.label</option>
+                }
+            }
+        </select>
+        <button type="submit" class="btn-sb primary"><i class="bi bi-filter"></i> Lọc</button>
+        @if (!string.IsNullOrWhiteSpace(trangThai) || !string.IsNullOrWhiteSpace(search) || (maToa.HasValue && maToa.Value > 0))
+        {
+            <a href="/Requests/Index" class="btn-sb" style="text-decoration:none;">Đặt lại</a>
+        }
+    </form>
 
     <!-- Table -->
     <div class="sb-table-scroll">
@@ -55,31 +129,41 @@
                 </tr>
             </thead>
             <tbody>
-                @{
-                    var reqs = new[] {
-                new { Id = "BK-2024-0128", Name = "Nguyễn Văn An", Role = "Sinh viên", Room = "A101", Date = "24/10/2024", Time = "08:00 – 10:00", Status = "Chờ duyệt" },
-                new { Id = "BK-2024-0127", Name = "Trần Thị Minh", Role = "Giảng viên", Room = "B101", Date = "24/10/2024", Time = "09:00 – 11:30", Status = "Chờ duyệt" },
-                new { Id = "BK-2024-0126", Name = "Lê Hoàng Nam", Role = "Sinh viên", Room = "A201", Date = "24/10/2024", Time = "13:00 – 15:00", Status = "Đã duyệt" },
-                new { Id = "BK-2024-0124", Name = "Vũ Minh Tuấn", Role = "Sinh viên", Room = "A102", Date = "25/10/2024", Time = "08:00 – 10:00", Status = "Từ chối" }
-                        };
-                }
-                @foreach (var r in reqs)
+                @if (Model.Items.Count == 0)
                 {
-                    var badge = r.Status == "Chờ duyệt" ? "amber" : r.Status == "Đã duyệt" ? "green" : "red";
                     <tr>
-                        <td><a href="/Requests/Detail" class="sb-text-link">#@r.Id.Replace("BK-2024-", "BK")</a></td>
-                        <td>
-                            <div style="display:flex; align-items:center; gap:9px;">
-                                <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@r.Name.Substring(0, 2)</span>
-                                <div><strong>@r.Name</strong><small>@r.Role</small></div>
-                            </div>
+                        <td colspan="7" style="text-align:center; padding:32px; color:#8b98aa;">
+                            Không có yêu cầu đặt phòng nào phù hợp với bộ lọc hiện tại.
                         </td>
-                        <td><span style="background:#f2f5fa; border:1px solid #e9edf3; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.Room</span></td>
-                        <td>@r.Date</td>
-                        <td style="color:#9aa4b3;">@r.Time</td>
-                        <td><span class="sb-badge @badge">@r.Status</span></td>
-                        <td style="text-align:right;"><a href="/Requests/Detail" class="sb-text-link">Chi tiết ↗</a></td>
                     </tr>
+                }
+                else
+                {
+                    foreach (var r in Model.Items)
+                    {
+                        var st = StatusInfo(r.TrangThai);
+                        var initials = string.Join("", r.TenND.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(x => x[0]));
+                        <tr>
+                            <td><a href="/Requests/Detail/@r.MaLich" class="sb-text-link">#@r.MaLich</a></td>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:9px;">
+                                    <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@initials</span>
+                                    <div>
+                                        <strong>@r.TenND</strong>
+                                        <small>@RoleLabel(r.VaiTro)</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span style="background:#f2f5fa; border:1px solid #e9edf3; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.KyHieuPhong</span>
+                                <small style="color:#8b98aa; margin-left:4px;">@r.TenToa</small>
+                            </td>
+                            <td>@r.ThoiGianBatDau.ToString("dd/MM/yyyy")</td>
+                            <td style="color:#9aa4b3;">@r.ThoiGianBatDau.ToString("HH:mm") – @r.ThoiGianKetThuc.ToString("HH:mm")</td>
+                            <td><span class="sb-badge @st.badgeClass">@st.label</span></td>
+                            <td style="text-align:right;"><a href="/Requests/Detail/@r.MaLich" class="sb-text-link">Chi tiết ↗</a></td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
@@ -87,12 +171,21 @@
 
     <!-- Pagination -->
     <div class="sb-pagination" style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #edf0f5; padding:16px 20px; font-size:10px; color:#8b98aa;">
-        <span>Hiển thị 1–4 trong 12 yêu cầu</span>
+        <span>Hiển thị @startItem–@endItem trong @Model.TotalCount yêu cầu</span>
         <div style="display:flex; gap:5px;">
-            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center;">‹</button>
-            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; background:#edf3ff; border-color:#d6e3ff; color:#2563eb;">1</button>
-            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center;">2</button>
-            <button class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center;">›</button>
+            @if (Model.Page > 1)
+            {
+                <a href="@BuildUrl(trangThai, Model.Page - 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">‹</a>
+            }
+            @for (var p = 1; p <= Model.TotalPages; p++)
+            {
+                var activeStyle = p == Model.Page ? "background:#edf3ff; border-color:#d6e3ff; color:#2563eb;" : "";
+                <a href="@BuildUrl(trangThai, p)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none; @activeStyle">@p</a>
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a href="@BuildUrl(trangThai, Model.Page + 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">›</a>
+            }
         </div>
     </div>
 </section>

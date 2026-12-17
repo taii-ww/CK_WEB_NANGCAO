@@ -11,22 +11,22 @@
 - Chốt định dạng lỗi, dữ liệu phân trang, danh sách trạng thái và hợp đồng phòng/lịch/thông báo; những bổ sung như xuất file, cài đặt hoặc dữ liệu dự báo cần thống nhất nội dung và schema với Tài. Các thay đổi thiết kế được ghi vào tài liệu thay vì tự giả định đã có sẵn.
 
 ## TASK-01 — Danh sách và chi tiết xét duyệt
-- [ ] API danh sách yêu cầu và chi tiết theo ID: quyền truy cập đúng vai trò; hỗ trợ tab tất cả/chờ/đã duyệt/từ chối/hủy/hoàn thành, tìm mã/người, lọc tòa nhà/trạng thái, phân trang và số lượng đúng dữ liệu.
-- [ ] `Requests/Index`: nối các tab, tìm kiếm, bộ lọc, phân trang, nút xuất và link chi tiết mang đúng ID; xuất dữ liệu theo bộ lọc, thống nhất định dạng file.
-- [ ] `Requests/Detail`: thông tin người đặt, phòng, thời gian, mục đích, lịch/trùng lịch và timeline theo dữ liệu thực; duyệt/từ chối qua modal, xác nhận thao tác, bắt buộc và gửi lý do từ chối.
-- [ ] API duyệt/từ chối có phân quyền, kiểm tra trạng thái hợp lệ; thay đổi trạng thái, ghi lịch sử và tạo thông báo cho người đặt một cách nhất quán. Đồng bộ contract trạng thái với Tài.
+- [x] API danh sách yêu cầu và chi tiết theo ID: quyền truy cập đúng vai trò (`Admin,Manager`); hỗ trợ tab tất cả/chờ/đã duyệt/từ chối/hủy, tìm mã/người/phòng, lọc tòa nhà/trạng thái, phân trang và số lượng `PendingCount` đúng dữ liệu.
+- [x] `Requests/Index`: nối các tab, tìm kiếm, bộ lọc tòa nhà/trạng thái, phân trang và link chi tiết mang đúng ID (nút xuất dữ liệu chưa triển khai ở bước này).
+- [x] `Requests/Detail`: thông tin người đặt, phòng, thời gian, mục đích, lịch phòng trong ngày/kiểm tra trùng lịch và timeline theo dữ liệu thực; duyệt/từ chối qua modal, xác nhận thao tác, bắt buộc và gửi lý do từ chối, hiển thị lý do từ chối.
+- [x] API duyệt/từ chối có phân quyền (`Admin,Manager`), kiểm tra trạng thái hợp lệ (`ChoDuyet`, chặn thao tác lặp), kiểm tra trùng lịch `DaDuyet` trong transaction; thay đổi trạng thái, ghi `tbLICHSUDUYET` và tạo `tbTHONGBAO` cho người đặt.
 - **Hoàn thành khi:** từ danh sách lọc được yêu cầu, mở đúng chi tiết, duyệt/từ chối thật; thiếu lý do bị chặn, thao tác lặp hoặc không đủ quyền được xử lý, lịch sử và thông báo phản ánh đúng kết quả.
 
 ## TASK-02 — Lịch sử xét duyệt và thông báo
-- [ ] API lịch sử xét duyệt có tìm mã/người xử lý, lọc hành động/ngày, phân trang và dữ liệu để xuất; `Requests/History` nối các điều khiển này và mở đúng yêu cầu theo ID.
-- [ ] API lấy thông báo của người đang đăng nhập và đánh dấu đã đọc, kiểm tra quyền sở hữu; UI chuông trong `_Layout` thay số 12 và nội dung mẫu bằng dữ liệu thật, xem yêu cầu liên quan đúng ID. Thống nhất cách sửa layout với Tài.
-- [ ] Phối hợp với Tài để thông báo và chi tiết nhất quán giữa yêu cầu admin và lịch cá nhân; chỉ trả thông tin người dùng được phép xem.
+- [x] API lịch sử xét duyệt (`GET /api/requests/history`) có tìm mã/người xử lý, lọc hành động/ngày, phân trang; `Requests/History` nối các điều khiển này và mở đúng yêu cầu theo ID (`/Requests/Detail/{MaLich}`).
+- [x] API lấy thông báo của người đang đăng nhập (`GET /api/notifications`, `GET /api/notifications/unread-count`) và đánh dấu đã đọc (`POST /api/notifications/{id}/read`), kiểm tra quyền sở hữu (`403 Forbidden`); UI chuông trong `_Layout.cshtml` + `site.js` thay số `12` và nội dung mẫu bằng dữ liệu thật qua MVC proxy `NotificationsController`, nhấn thông báo đánh dấu đã đọc và mở đúng trang yêu cầu/lịch đặt.
+- [x] Duyệt/từ chối từ TASK-01 tạo thông báo đúng người đặt; chỉ trả thông tin người dùng được phép xem.
 - **Hoàn thành khi:** sau khi duyệt/từ chối, lịch sử và thông báo xuất hiện đúng người; lọc, xuất, phân trang và đánh dấu đã đọc hoạt động, tài khoản khác không đọc/sửa thông báo của chủ sở hữu.
 
 ## TASK-03 — Dashboard và báo cáo thống kê
-- [ ] API thống kê theo quyền: KPI, yêu cầu gần đây, số lượt đặt theo kỳ, tỷ lệ sử dụng/top phòng; bộ lọc khoảng thời gian và tòa nhà theo giao diện. Thống nhất định nghĩa tỷ lệ sử dụng và quyền xem.
-- [ ] `Dashboard/Index`: thay ngày/KPI/bảng/biểu đồ Chart.js mẫu; chọn tuần cập nhật dữ liệu, các ô và liên kết điều hướng đúng nội dung/quyền, chi tiết truyền ID. Phối hợp Tài khi sửa dashboard theo role.
-- [ ] `Analytics/Index`: áp dụng khoảng từ–đến/tòa nhà cho KPI, biểu đồ, top phòng và phần dự báo phù hợp; nút xuất tạo file dữ liệu thực theo bộ lọc và quyền được cấp.
+- [x] API thống kê theo quyền: KPI (`TotalRooms`, `TotalBookings`, `PendingRequests`, `ApprovedBookings`, `UtilizationRatePercent`), yêu cầu gần đây, số lượt đặt theo tuần/tháng, tỷ lệ sử dụng/top phòng; bộ lọc `fromDate`, `toDate`, `maToa`, `groupBy`; không tính lịch `Huy`, định nghĩa rõ công thức tỷ lệ sử dụng phòng.
+- [x] `Dashboard/Index`: thay ngày/KPI/bảng/biểu đồ Chart.js mẫu bằng dữ liệu API thật; chọn tuần (`Tuần này`/`Tuần trước`) cập nhật dữ liệu, sửa check role `isAdmin`/`isManager`/`isUser`, liên kết điều hướng đúng nội dung/quyền và ID.
+- [x] `Analytics/Index`: áp dụng khoảng từ–đến/tòa nhà/theo tuần-tháng cho KPI, biểu đồ, top phòng; hiển thị công thức tỷ lệ sử dụng và trạng thái trống khi không có dữ liệu (giữ phần AI ở trạng thái chưa có mô hình chờ TASK-04; nút xuất file chưa triển khai).
 - **Hoàn thành khi:** đối chiếu số liệu với dữ liệu DB cho các bộ lọc và trường hợp rỗng; đổi khoảng thời gian làm thay đổi kết quả, xuất được file, không còn biểu đồ/KPI hard-code.
 
 ## TASK-04 — Dự báo AI từ giao diện báo cáo
