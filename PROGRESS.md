@@ -1,7 +1,7 @@
 # TIẾN ĐỘ DỰ ÁN: QUẢN LÝ & ĐẶT LỊCH PHÒNG HỌC, PHÒNG HỌP
 
 - **Tài liệu đặc tả gốc:** `Docs/Function_Tech_LTW.txt` *(Lưu ý: danh sách chức năng ở Phần 3 là đề xuất ban đầu, có thể điều chỉnh linh hoạt trong quá trình làm)*
-- **Cập nhật lần cuối:** 2026-12-18 (hoàn thành Redesign toàn diện UX/UI `SpaceBook.Web` và tách 4 trang quản lý độc lập `/Entities/Accounts`, `/Entities/Buildings`, `/Entities/RoomTypes`, `/Entities/Equipment`)
+- **Cập nhật lần cuối:** 2026-12-18 (khôi phục hoàn chỉnh API & MVC Lịch đặt phòng cá nhân, Hủy lịch theo `SoGioHuyTruoc` và Lịch sử dụng phòng FullCalendar)
 - **Giai đoạn hiện tại:** Giai đoạn 2–4 (nền tảng đã ổn định; cụm Khoa TASK-01, TASK-02, TASK-03 đã xong)
 - **Đang thực hiện:** Đợt 1B hoàn thành và nghiệm thu đạt.
 - **Bước tiếp theo:** Triển khai TASK-04 (đặt phòng & tìm phòng trống phía Tài, hoặc ML.NET `FastTree` theo `Docs/TASK-04-ML-Design.md` phía Khoa) sau khi có xác nhận.
@@ -24,7 +24,7 @@
 - [x] API Quản lý Người dùng (Admin: danh sách, phân quyền, khóa/mở) — list/create/khóa mềm + đổi vai trò/trạng thái; chưa có mở khóa riêng
 - [x] API Quản lý Phòng & Thiết bị (CRUD, trạng thái, gán thiết bị, tìm kiếm/lọc phòng) — phân trang và lọc server-side cho catalog/users còn nợ
 - [x] API Đặt phòng (`POST /api/lichdat`) kèm kiểm tra trùng lịch (`409 Conflict`), chặn quá khứ & phòng bảo trì — **đã triển khai `LichDatController.cs` (Serializable transaction + retry deadlock), `RoomsController.cs` (`/search`, `/options`, `/{id}`), và nối MVC `Search`, `Rooms/Detail`, `Booking`**
-- [ ] API Lịch đặt cá nhân & Hủy lịch trước giờ — **chưa có**
+- [x] API Lịch đặt cá nhân & Hủy lịch trước giờ — **đã triển khai `GET /api/lichdat/mine`, `GET /api/lichdat/mine/{id}`, `PUT /api/lichdat/{id}/cancel` (kiểm tra `SoGioHuyTruoc` từ `tbCAIDAT`), và `GET /api/lichdat/calendar` trong `LichDatController.cs`**
 - [x] API Duyệt / Từ chối lịch (`Admin,Manager`) + ghi `tbLICHSUDUYET` + tạo `tbTHONGBAO` — **đã triển khai `SpaceBook.API/Controllers/RequestsController.cs` và nối `Requests/Index`, `Requests/Detail` ở MVC**
 - [x] API Thông báo (lấy danh sách, số chưa đọc, đánh dấu đã đọc kèm kiểm tra quyền sở hữu) — **đã triển khai `SpaceBook.API/Controllers/NotificationsController.cs` và nối chuông thông báo `_Layout.cshtml` qua MVC proxy**
 
@@ -33,9 +33,8 @@
 - [x] Layout và phân quyền thực tế — menu theo role thật + `AuthMiddleware` chặn trang Admin (lưu ý chặn cả `Manager` trong khi API cho phép)
 - [x] Đăng nhập / Đăng ký / Đổi mật khẩu / Cập nhật hồ sơ — đã gọi API thật; quên MK và Remember Me giữ mức đơn giản
 - [x] Danh sách, tìm kiếm và quản lý phòng + danh mục 4 tab — list/create/edit/delete thật; lọc tòa nhà/trạng thái ở UI phòng và phân trang còn nợ
-- [ ] Lịch sử dụng & đặt phòng — **FullCalendar đã tích hợp với sự kiện mẫu và điều hướng lịch; form đặt phòng chưa gửi dữ liệu thật**.
-- [ ] Lịch sử dụng & đặt phòng — **FullCalendar đã tích hợp với sự kiện mẫu và điều hướng lịch; form đặt phòng chưa gửi dữ liệu thật**.
-- [ ] Lịch cá nhân, lịch sử và thông báo — **có giao diện mẫu, chưa nối dữ liệu, hủy lịch hoặc thông báo thực**.
+- [x] Lịch sử dụng & đặt phòng — **FullCalendar đã nối API thật `/api/rooms/options` và `/api/lichdat/calendar` qua `CalendarController`; form đặt phòng gửi API thật `POST /api/lichdat`**
+- [x] Lịch cá nhân, lịch sử và thông báo — **`MyBookingsController` (`Index`, `History`, `Detail`, `Cancel`) và chuông thông báo đều đã nối API thật; `CoTheHuy` tính từ server theo `SoGioHuyTruoc`**
 - [x] Khu vực Admin — **danh mục 4 tab đã nối API list/create/edit/delete, đổi vai trò/trạng thái tài khoản qua UI**
 - [x] Hoàn thiện hồ sơ cá nhân, cài đặt hệ thống (`Settings/Index` đọc/lưu `tbCAIDAT`), điều hướng theo ID; *(còn nợ xuất dữ liệu Excel/CSV)*.
 
@@ -63,6 +62,10 @@
 ---
 
 ## Nhật ký thay đổi gần nhất
+- **2026-12-18 (Khôi phục Lịch cá nhân & Lịch sử dụng phòng):**
+  - **API (`SpaceBook.API/Controllers/LichDatController.cs`, `SpaceBook.API/DTOs/BookingDTOs.cs`):** Bổ sung 4 endpoint `[Authorize]`: `GET /api/lichdat/mine` (lấy lịch của `MaND` từ JWT, phân trang `page`/`pageSize`, trả `MyBookingsPageDto` và `CoTheHuy`), `GET /api/lichdat/mine/{id}` (404 nếu không tồn tại hoặc không thuộc người dùng), `PUT /api/lichdat/{id}/cancel` (giao dịch `Serializable`, chỉ cho hủy `ChoDuyet`/`DaDuyet`, chưa bắt đầu, thỏa `SoGioHuyTruoc` từ `tbCAIDAT` `MaCaiDat = 1`, cập nhật `TrangThai = "Huy"`), và `GET /api/lichdat/calendar` (lọc theo `start`/`end`/`maToa`, lấy `ChoDuyet` & `DaDuyet`, giao khoảng, không trả PII).
+  - **MVC (`SpaceBook.Web/Controllers/CalendarController.cs`, `SpaceBook.Web/Models/MyBookingsViewModel.cs`, `SpaceBook.Web/Views/Calendar/Index.cshtml`):** Sửa endpoint tải danh sách tòa nhà từ `api/rooms/search-options` sang `api/rooms/options` và xử lý thông báo rỗng/lỗi; chuyển `MyBookingDto.CoTheHuy` thành `{ get; set; }` nhận từ API để nút Hủy ở `MyBookings/Detail` tuân thủ đúng quy tắc `SoGioHuyTruoc` phía server.
+  - **Build & Kiểm thử:** `dotnet build SpaceBook.sln -c Release` thành công (`0 Error(s)`, `4 Warning(s)` EOL `net6.0`); kiểm thử E2E thực tế với SQL Server trên SV, GV, Manager, Admin đạt toàn bộ test case (xem chi tiết tại `Docs/TEST-REPORT.md`).
 - **2026-12-18 (UX/UI Redesign toàn diện):** Thiết kế lại toàn bộ giao diện `SpaceBook.Web` theo chuẩn Enterprise SaaS Dashboard:
   - **Design System & Layout (`site.css`, `_Layout.cshtml`, `site.js`):** Xây dựng hệ thống CSS Variables (`#2563EB`, `#F5F7FB`, typography Inter `14px`/`15px` nội dung, tối thiểu `12px`), thiết kế lại Sidebar 4 nhóm theo Role (chỉ highlight đúng 1 mục active), Header có breadcrumb, popover thông báo thật, nút hamburger (`#btnHamburger`) + backdrop overlay (`#sidebarBackdrop`) cho Tablet/Mobile.
   - **Tách 4 trang quản lý độc lập (`EntitiesController.cs`, `AuthMiddleware.cs`, `Views/Entities/`):** Xóa `Views/Entities/Index.cshtml` dạng 4 tab, tạo `Accounts.cshtml`, `Buildings.cshtml`, `RoomTypes.cshtml`, `Equipment.cshtml` và Partial `_EntitiesSearchToolbar.cshtml` với URL riêng (`/Entities/Accounts`, `/Entities/Buildings`, `/Entities/RoomTypes`, `/Entities/Equipment`), giữ redirect tương thích từ `/Entities/Index?type=...`; giữ kiểm tra quyền Admin-only cho `Accounts` ở cả `AuthMiddleware` và `EntitiesController`.

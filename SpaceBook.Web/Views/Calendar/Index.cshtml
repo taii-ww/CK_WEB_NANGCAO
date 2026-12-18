@@ -39,6 +39,10 @@
     {
         <div class="sb-alert danger" style="margin:20px 24px 0;" role="alert">@Model.Error</div>
     }
+    else if (!Model.ToaNha.Any())
+    {
+        <div class="sb-alert warning" style="margin:20px 24px 0;" role="status">Chưa có tòa nhà hoạt động nào trong hệ thống.</div>
+    }
     <div id="calendar-error" class="sb-alert danger" style="margin:20px 24px 0;" role="alert" hidden></div>
 
     <div class="sb-panel-body">

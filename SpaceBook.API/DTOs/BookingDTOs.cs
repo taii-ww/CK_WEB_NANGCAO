@@ -41,3 +41,36 @@ public class LichDatResponseDto
     public string TrangThai { get; set; } = null!;
     public DateTime NgayTao { get; set; }
 }
+
+public class MyBookingDto
+{
+    public int MaLich { get; set; }
+    public int MaPhong { get; set; }
+    public string TenPhong { get; set; } = null!;
+    public string TenToa { get; set; } = null!;
+    public string KyHieu { get; set; } = null!;
+    public DateTime ThoiGianBatDau { get; set; }
+    public DateTime ThoiGianKetThuc { get; set; }
+    public int SoNguoi { get; set; }
+    public string MucDich { get; set; } = null!;
+    public string? GhiChu { get; set; }
+    public string TrangThai { get; set; } = null!;
+    public bool CoTheHuy { get; set; }
+}
+
+public class MyBookingsPageDto
+{
+    public List<MyBookingDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+}
+
+public class CalendarEventDto
+{
+    public int MaLich { get; set; }
+    public int MaPhong { get; set; }
+    public string KyHieu { get; set; } = null!;
+    public string TenPhong { get; set; } = null!;
+    public DateTime ThoiGianBatDau { get; set; }
+    public DateTime ThoiGianKetThuc { get; set; }
+    public string TrangThai { get; set; } = null!;
+}

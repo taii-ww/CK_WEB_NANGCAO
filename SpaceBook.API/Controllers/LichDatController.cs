@@ -130,4 +130,185 @@ public class LichDatController : ControllerBase
 
         return Conflict(new { message = "Phòng vừa được người khác đặt trong cùng thời điểm. Vui lòng thử lại." });
     }
+
+    [HttpGet("mine")]
+    public async Task<IActionResult> GetMine([FromQuery] int page = 1, [FromQuery] int pageSize = 100)
+    {
+        if (!TryGetCurrentUserId(out var maNd))
+            return Unauthorized(new { message = "Không xác định được tài khoản người dùng." });
+
+        if (page < 1 || pageSize < 1 || pageSize > 100)
+            return BadRequest(new { message = "Tham số phân trang không hợp lệ (page >= 1, 1 <= pageSize <= 100)." });
+
+        var query = _context.TbLichdats
+            .AsNoTracking()
+            .Where(l => l.MaNd == maNd);
+
+        var totalCount = await query.CountAsync();
+        var soGioHuyTruoc = await GetCancelMinimumHoursAsync();
+        var now = DateTime.Now;
+        var minCancelDeadline = now.AddHours(soGioHuyTruoc);
+
+        var items = await query
+            .OrderByDescending(l => l.NgayTao)
+            .ThenByDescending(l => l.MaLich)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(l => new MyBookingDto
+            {
+                MaLich = l.MaLich,
+                MaPhong = l.MaPhong,
+                TenPhong = l.MaPhongNavigation.TenPhong,
+                TenToa = l.MaPhongNavigation.MaToaNavigation.TenToa,
+                KyHieu = l.MaPhongNavigation.KyHieu,
+                ThoiGianBatDau = l.ThoiGianBatDau,
+                ThoiGianKetThuc = l.ThoiGianKetThuc,
+                SoNguoi = l.SoNguoi,
+                MucDich = l.MucDich,
+                GhiChu = l.GhiChu,
+                TrangThai = l.TrangThai,
+                CoTheHuy = (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet")
+                           && l.ThoiGianBatDau > now
+                           && l.ThoiGianBatDau >= minCancelDeadline
+            })
+            .ToListAsync();
+
+        return Ok(new MyBookingsPageDto
+        {
+            Items = items,
+            TotalCount = totalCount
+        });
+    }
+
+    [HttpGet("mine/{id:int}")]
+    public async Task<IActionResult> GetMineById(int id)
+    {
+        if (!TryGetCurrentUserId(out var maNd))
+            return Unauthorized(new { message = "Không xác định được tài khoản người dùng." });
+
+        if (id <= 0)
+            return NotFound(new { message = "Không tìm thấy lịch đặt phòng." });
+
+        var soGioHuyTruoc = await GetCancelMinimumHoursAsync();
+        var now = DateTime.Now;
+        var minCancelDeadline = now.AddHours(soGioHuyTruoc);
+
+        var item = await _context.TbLichdats
+            .AsNoTracking()
+            .Where(l => l.MaLich == id && l.MaNd == maNd)
+            .Select(l => new MyBookingDto
+            {
+                MaLich = l.MaLich,
+                MaPhong = l.MaPhong,
+                TenPhong = l.MaPhongNavigation.TenPhong,
+                TenToa = l.MaPhongNavigation.MaToaNavigation.TenToa,
+                KyHieu = l.MaPhongNavigation.KyHieu,
+                ThoiGianBatDau = l.ThoiGianBatDau,
+                ThoiGianKetThuc = l.ThoiGianKetThuc,
+                SoNguoi = l.SoNguoi,
+                MucDich = l.MucDich,
+                GhiChu = l.GhiChu,
+                TrangThai = l.TrangThai,
+                CoTheHuy = (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet")
+                           && l.ThoiGianBatDau > now
+                           && l.ThoiGianBatDau >= minCancelDeadline
+            })
+            .FirstOrDefaultAsync();
+
+        if (item == null)
+            return NotFound(new { message = "Không tìm thấy lịch đặt phòng." });
+
+        return Ok(item);
+    }
+
+    [HttpPut("{id:int}/cancel")]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        if (!TryGetCurrentUserId(out var maNd))
+            return Unauthorized(new { message = "Không xác định được tài khoản người dùng." });
+
+        if (id <= 0)
+            return NotFound(new { message = "Không tìm thấy lịch đặt phòng." });
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var lich = await _context.TbLichdats
+            .FirstOrDefaultAsync(l => l.MaLich == id && l.MaNd == maNd);
+
+        if (lich == null)
+            return NotFound(new { message = "Không tìm thấy lịch đặt phòng." });
+
+        if (lich.TrangThai != "ChoDuyet" && lich.TrangThai != "DaDuyet")
+            return BadRequest(new { message = "Chỉ có thể hủy lịch đang chờ duyệt hoặc đã duyệt." });
+
+        var now = DateTime.Now;
+        if (lich.ThoiGianBatDau <= now)
+            return BadRequest(new { message = "Không thể hủy lịch đã bắt đầu hoặc đã kết thúc." });
+
+        var soGioHuyTruoc = await GetCancelMinimumHoursAsync();
+        if (lich.ThoiGianBatDau < now.AddHours(soGioHuyTruoc))
+            return BadRequest(new { message = $"Chỉ được hủy lịch trước thời gian bắt đầu tối thiểu {soGioHuyTruoc} giờ." });
+
+        lich.TrangThai = "Huy";
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Ok(new { message = "Đã hủy lịch đặt phòng thành công." });
+    }
+
+    [HttpGet("calendar")]
+    public async Task<IActionResult> GetCalendarEvents(
+        [FromQuery] DateTime? start,
+        [FromQuery] DateTime? end,
+        [FromQuery] int? maToa)
+    {
+        if (!start.HasValue || !end.HasValue || start.Value == default || end.Value <= start.Value)
+            return BadRequest(new { message = "Khoảng thời gian start và end không hợp lệ." });
+
+        if (maToa.HasValue && maToa.Value <= 0)
+            return BadRequest(new { message = "Mã tòa nhà không hợp lệ." });
+
+        var startDate = start.Value;
+        var endDate = end.Value;
+
+        var query = _context.TbLichdats
+            .AsNoTracking()
+            .Where(l => (l.TrangThai == "ChoDuyet" || l.TrangThai == "DaDuyet")
+                        && l.ThoiGianBatDau < endDate
+                        && l.ThoiGianKetThuc > startDate);
+
+        if (maToa.HasValue)
+            query = query.Where(l => l.MaPhongNavigation.MaToa == maToa.Value);
+
+        var events = await query
+            .OrderBy(l => l.ThoiGianBatDau)
+            .ThenBy(l => l.MaLich)
+            .Select(l => new CalendarEventDto
+            {
+                MaLich = l.MaLich,
+                MaPhong = l.MaPhong,
+                KyHieu = l.MaPhongNavigation.KyHieu,
+                TenPhong = l.MaPhongNavigation.TenPhong,
+                ThoiGianBatDau = l.ThoiGianBatDau,
+                ThoiGianKetThuc = l.ThoiGianKetThuc,
+                TrangThai = l.TrangThai
+            })
+            .ToListAsync();
+
+        return Ok(events);
+    }
+
+    private bool TryGetCurrentUserId(out int maNd)
+    {
+        var maNdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return int.TryParse(maNdClaim, out maNd) && maNd > 0;
+    }
+
+    private async Task<int> GetCancelMinimumHoursAsync()
+    {
+        var caiDat = await _context.TbCaidats
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.MaCaiDat == 1);
+        return caiDat?.SoGioHuyTruoc ?? 2;
+    }
 }
