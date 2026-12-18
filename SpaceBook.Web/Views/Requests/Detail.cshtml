@@ -24,7 +24,7 @@
     var canReview = Model.TrangThai == "ChoDuyet";
 }
 
-<a href="/Requests/Index" style="display:inline-block; color:#7e8da5; font-size:11px; margin-bottom:20px; text-decoration:none;">← Quay lại danh sách yêu cầu</a>
+<a href="/Requests/Index" class="sb-text-link" style="margin-bottom:18px;">← Quay lại danh sách yêu cầu</a>
 
 <div class="sb-page-heading">
     <div>
@@ -36,76 +36,102 @@
     </div>
 </div>
 
-<div style="display:grid; grid-template-columns: 1.8fr 1fr; gap:23px; align-items:start;">
-    <section class="sb-panel" style="padding:25px;">
-        <h2 style="margin-top:0;">Thông tin yêu cầu</h2>
+<div class="sb-split-grid">
+    <section class="sb-panel sb-panel-body">
+        <h2 style="margin-bottom:22px;">Thông tin yêu cầu</h2>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:26px 0;">
+        <div class="sb-grid-2" style="margin-bottom:22px;">
             <div>
-                <small style="color:#9aa5b7; display:block; margin-bottom:9px;">Người đặt</small>
-                <strong style="font-size:12px;">@Model.TenND</strong>
-                <div style="font-size:10px; color:#8a96a9; margin-top:2px;">@Model.Email</div>
+                <small class="sb-muted" style="display:block; margin-bottom:6px;">Người đặt</small>
+                <strong style="font-size:15px;">@Model.TenND</strong>
+                <div class="sb-muted" style="margin-top:2px;">@Model.Email</div>
             </div>
-            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Vai trò</small><strong style="font-size:12px;">@RoleLabel(Model.VaiTro)</strong></div>
-            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Phòng</small><strong style="font-size:12px;">@Model.KyHieuPhong – @Model.TenPhong (@Model.TenLoaiPhong)</strong></div>
-            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Tòa nhà</small><strong style="font-size:12px;">@Model.TenToa</strong></div>
-            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Ngày sử dụng</small><strong style="font-size:12px;">@Model.ThoiGianBatDau.ToString("dd/MM/yyyy")</strong></div>
-            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Thời gian</small><strong style="font-size:12px;">@Model.ThoiGianBatDau.ToString("HH:mm") – @Model.ThoiGianKetThuc.ToString("HH:mm")</strong></div>
-            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Số người</small><strong style="font-size:12px;">@Model.SoNguoi người</strong></div>
-            <div><small style="color:#9aa5b7; display:block; margin-bottom:9px;">Mục đích</small><strong style="font-size:12px;">@Model.MucDich</strong></div>
+            <div>
+                <small class="sb-muted" style="display:block; margin-bottom:6px;">Vai trò</small>
+                <strong style="font-size:15px;">@RoleLabel(Model.VaiTro)</strong>
+            </div>
+            <div>
+                <small class="sb-muted" style="display:block; margin-bottom:6px;">Phòng</small>
+                <strong style="font-size:15px;">@Model.KyHieuPhong – @Model.TenPhong (@Model.TenLoaiPhong)</strong>
+            </div>
+            <div>
+                <small class="sb-muted" style="display:block; margin-bottom:6px;">Tòa nhà</small>
+                <strong style="font-size:15px;">@Model.TenToa</strong>
+            </div>
+            <div>
+                <small class="sb-muted" style="display:block; margin-bottom:6px;">Ngày sử dụng</small>
+                <strong style="font-size:15px;">@Model.ThoiGianBatDau.ToString("dd/MM/yyyy")</strong>
+            </div>
+            <div>
+                <small class="sb-muted" style="display:block; margin-bottom:6px;">Thời gian</small>
+                <strong style="font-size:15px;">@Model.ThoiGianBatDau.ToString("HH:mm") – @Model.ThoiGianKetThuc.ToString("HH:mm")</strong>
+            </div>
+            <div>
+                <small class="sb-muted" style="display:block; margin-bottom:6px;">Số người</small>
+                <strong style="font-size:15px;">@Model.SoNguoi người</strong>
+            </div>
+            <div>
+                <small class="sb-muted" style="display:block; margin-bottom:6px;">Mục đích</small>
+                <strong style="font-size:15px;">@Model.MucDich</strong>
+            </div>
         </div>
 
         @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
         {
-            <div style="background:#f8fafc; border:1px solid #edf0f5; border-radius:7px; padding:12px 14px; margin-bottom:16px;">
-                <small style="color:#9aa5b7; display:block; margin-bottom:4px;">Ghi chú người đặt</small>
-                <span style="font-size:11px; color:#475569;">@Model.GhiChu</span>
+            <div style="background:var(--sb-surface-muted); border:1px solid var(--sb-border); border-radius:8px; padding:14px 16px; margin-bottom:18px;">
+                <small class="sb-muted" style="display:block; margin-bottom:4px;">Ghi chú người đặt</small>
+                <span style="font-size:14px; color:var(--sb-text-secondary);">@Model.GhiChu</span>
             </div>
         }
 
         @if (Model.TrangThai == "TuChoi" && !string.IsNullOrWhiteSpace(Model.LyDoTuChoi))
         {
-            <div style="background:#fff2f2; border:1px solid #f8dddd; border-radius:7px; padding:14px 16px; margin-bottom:18px; color:#b91c1c;">
-                <strong style="font-size:11px; display:block; margin-bottom:4px;"><i class="bi bi-exclamation-circle"></i> Lý do từ chối</strong>
-                <span style="font-size:11px;">@Model.LyDoTuChoi</span>
+            <div class="sb-info-note danger" style="margin-bottom:20px;">
+                <i class="bi bi-exclamation-circle"></i>
+                <div>
+                    <strong style="display:block; margin-bottom:4px;">Lý do từ chối</strong>
+                    <span>@Model.LyDoTuChoi</span>
+                </div>
             </div>
         }
 
         <hr />
 
-        <h2>Lịch phòng trong ngày (@Model.ThoiGianBatDau.ToString("dd/MM/yyyy"))</h2>
+        <h2 style="margin-bottom:14px;">Lịch phòng trong ngày (@Model.ThoiGianBatDau.ToString("dd/MM/yyyy"))</h2>
         @if (Model.LichTrongNgay.Count == 0)
         {
-            <div style="border:1px solid #edf0f5; border-radius:7px; padding:12px 14px; margin-bottom:10px; font-size:11px; color:#8a96a9;">
-                Chưa có lịch đặt nào khác trong ngày này.
-            </div>
+            <p class="sb-muted">Chưa có lịch đặt nào khác trong ngày này.</p>
         }
         else
         {
-            foreach (var slot in Model.LichTrongNgay)
-            {
-                var slotSt = StatusInfo(slot.TrangThai);
-                var isCurrent = slot.MaLich == Model.MaLich;
-                <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid @(isCurrent ? "#bfdbfe" : "#edf0f5"); background:@(isCurrent ? "#f8fbff" : "#fff"); border-radius:7px; padding:12px 14px; margin-bottom:10px; font-size:11px; color:#5f6f88;">
-                    <span>
-                        <strong>@slot.ThoiGianBatDau.ToString("HH:mm") – @slot.ThoiGianKetThuc.ToString("HH:mm")</strong>
-                        · @slot.TenND @(isCurrent ? "(Yêu cầu này)" : "")
-                    </span>
-                    <span class="sb-badge @slotSt.badgeClass">@slotSt.label</span>
-                </div>
-            }
+            <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+                @foreach (var slot in Model.LichTrongNgay)
+                {
+                    var slotSt = StatusInfo(slot.TrangThai);
+                    var isCurrent = slot.MaLich == Model.MaLich;
+                    <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid @(isCurrent ? "var(--sb-blue-border)" : "var(--sb-border)"); background:@(isCurrent ? "var(--sb-blue-soft)" : "var(--sb-surface)"); border-radius:8px; padding:12px 16px; font-size:14px; gap:12px; flex-wrap:wrap;">
+                        <span>
+                            <strong>@slot.ThoiGianBatDau.ToString("HH:mm") – @slot.ThoiGianKetThuc.ToString("HH:mm")</strong>
+                            · @slot.TenND @(isCurrent ? "(Yêu cầu này)" : "")
+                        </span>
+                        <span class="sb-badge @slotSt.badgeClass">@slotSt.label</span>
+                    </div>
+                }
+            </div>
         }
 
         @if (Model.CoTrungLichDaDuyet)
         {
-            <div style="background:#fff2f2; border:1px solid #f8dddd; color:#b91c1c; border-radius:7px; padding:12px 14px; font-size:11px; margin-top:10px;">
-                <i class="bi bi-exclamation-triangle"></i> Cảnh báo: Đã có lịch được duyệt trùng khung giờ với yêu cầu này.
+            <div class="sb-info-note danger">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span>Cảnh báo: Đã có lịch được duyệt trùng khung giờ với yêu cầu này.</span>
             </div>
         }
         else
         {
             <div class="sb-info-note">
-                <i class="bi bi-check-circle"></i> Không có lịch đã duyệt trùng với thời gian yêu cầu này.
+                <i class="bi bi-check-circle"></i>
+                <span>Không có lịch đã duyệt trùng với thời gian yêu cầu này.</span>
             </div>
         }
 
@@ -119,22 +145,22 @@
     </section>
 
     <!-- Timeline -->
-    <section class="sb-panel" style="padding:25px;">
-        <h2 style="margin-top:0;">Lịch sử thay đổi trạng thái</h2>
-        <div style="position:relative; border-left:2px solid #edf0f5; margin-left:10px; padding-left:20px; margin-top:20px;">
-            <div style="position:relative; margin-bottom:20px;">
-                <i class="bi bi-circle-fill" style="position:absolute; left:-26px; top:2px; font-size:8px; color:#5183ed;"></i>
-                <strong style="font-size:11px; display:block;">Đã gửi yêu cầu</strong>
-                <p style="font-size:10px; color:#8a96a9; margin:4px 0;">@Model.TenND</p>
-                <small style="font-size:9px; color:#abb3c1;">@Model.NgayTao.ToString("dd/MM/yyyy · HH:mm")</small>
+    <section class="sb-panel sb-panel-body">
+        <h2 style="margin-bottom:20px;">Lịch sử thay đổi trạng thái</h2>
+        <div style="position:relative; border-left:2px solid var(--sb-border); margin-left:10px; padding-left:22px;">
+            <div style="position:relative; margin-bottom:22px;">
+                <i class="bi bi-circle-fill" style="position:absolute; left:-28px; top:4px; font-size:10px; color:var(--sb-blue);"></i>
+                <strong style="font-size:14px; display:block;">Đã gửi yêu cầu</strong>
+                <p class="sb-muted" style="margin:4px 0;">@Model.TenND</p>
+                <small class="sb-muted">@Model.NgayTao.ToString("dd/MM/yyyy · HH:mm")</small>
             </div>
 
             @if (Model.LichSuDuyet.Count == 0 && Model.TrangThai == "ChoDuyet")
             {
                 <div style="position:relative;">
-                    <i class="bi bi-circle-fill" style="position:absolute; left:-26px; top:2px; font-size:8px; color:#cbd5e1;"></i>
-                    <strong style="font-size:11px; display:block; color:#8a96a9;">Đang chờ xét duyệt</strong>
-                    <p style="font-size:10px; color:#8a96a9; margin:4px 0;">Bộ phận quản lý sẽ sớm xử lý.</p>
+                    <i class="bi bi-circle-fill" style="position:absolute; left:-28px; top:4px; font-size:10px; color:#CBD5E1;"></i>
+                    <strong style="font-size:14px; display:block; color:var(--sb-text-muted);">Đang chờ xét duyệt</strong>
+                    <p class="sb-muted" style="margin:4px 0;">Bộ phận quản lý sẽ sớm xử lý.</p>
                 </div>
             }
             else
@@ -142,17 +168,17 @@
                 foreach (var log in Model.LichSuDuyet)
                 {
                     var isApproved = log.HanhDong == "Duyet";
-                    var dotColor = isApproved ? "#22c55e" : "#ef4444";
+                    var dotColor = isApproved ? "var(--sb-success)" : "var(--sb-danger)";
                     var actionText = isApproved ? "Đã phê duyệt yêu cầu" : "Đã từ chối yêu cầu";
-                    <div style="position:relative; margin-bottom:18px;">
-                        <i class="bi bi-circle-fill" style="position:absolute; left:-26px; top:2px; font-size:8px; color:@dotColor;"></i>
-                        <strong style="font-size:11px; display:block;">@actionText</strong>
-                        <p style="font-size:10px; color:#8a96a9; margin:4px 0;">Người xử lý: @log.TenAdmin</p>
+                    <div style="position:relative; margin-bottom:20px;">
+                        <i class="bi bi-circle-fill" style="position:absolute; left:-28px; top:4px; font-size:10px; color:@dotColor;"></i>
+                        <strong style="font-size:14px; display:block;">@actionText</strong>
+                        <p class="sb-muted" style="margin:4px 0;">Người xử lý: @log.TenAdmin</p>
                         @if (!string.IsNullOrWhiteSpace(log.GhiChu))
                         {
-                            <p style="font-size:10px; color:#475569; margin:4px 0;">Ghi chú / Lý do: @log.GhiChu</p>
+                            <p style="font-size:13.5px; color:var(--sb-text-secondary); margin:4px 0;">Ghi chú / Lý do: @log.GhiChu</p>
                         }
-                        <small style="font-size:9px; color:#abb3c1;">@log.ThoiGianDuyet.ToString("dd/MM/yyyy · HH:mm")</small>
+                        <small class="sb-muted">@log.ThoiGianDuyet.ToString("dd/MM/yyyy · HH:mm")</small>
                     </div>
                 }
             }
@@ -165,7 +191,7 @@
     <!-- Modal Duyệt -->
     <div class="sb-modal-overlay" id="approveModal" hidden onclick="if(event.target.id==='approveModal')closeModals()">
         <div class="sb-modal" onclick="event.stopPropagation()">
-            <button type="button" class="sb-modal-close sb-icon-btn" onclick="closeModals()"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="closeModals()"><i class="bi bi-x-lg"></i></button>
             <div class="sb-modal-symbol blue"><i class="bi bi-check-lg"></i></div>
             <h2>Phê duyệt yêu cầu?</h2>
             <p>Sau khi xác nhận, lịch phòng sẽ được giữ chỗ và thông báo sẽ được gửi đến người đặt.</p>
@@ -174,7 +200,7 @@
                 <input type="hidden" name="id" value="@Model.MaLich" />
                 <label class="sb-field">
                     <span>Ghi chú duyệt (tùy chọn)</span>
-                    <textarea name="ghiChu" maxlength="1000" placeholder="Nhập ghi chú thêm nếu cần..." style="min-height:70px;"></textarea>
+                    <textarea name="ghiChu" maxlength="1000" placeholder="Nhập ghi chú thêm nếu cần..."></textarea>
                 </label>
                 <div class="sb-form-actions">
                     <button type="button" class="btn-sb" onclick="closeModals()">Quay lại</button>
@@ -187,8 +213,8 @@
     <!-- Modal Từ chối -->
     <div class="sb-modal-overlay" id="rejectModal" hidden onclick="if(event.target.id==='rejectModal')closeModals()">
         <div class="sb-modal" onclick="event.stopPropagation()">
-            <button type="button" class="sb-modal-close sb-icon-btn" onclick="closeModals()"><i class="bi bi-x-lg"></i></button>
-            <div class="sb-modal-symbol red"><i class="bi bi-question-lg"></i></div>
+            <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="closeModals()"><i class="bi bi-x-lg"></i></button>
+            <div class="sb-modal-symbol red"><i class="bi bi-x-lg"></i></div>
             <h2>Từ chối yêu cầu?</h2>
             <p>Vui lòng nhập lý do từ chối trước khi xác nhận thao tác này.</p>
             <form method="post" asp-controller="Requests" asp-action="Reject">
@@ -196,7 +222,7 @@
                 <input type="hidden" name="id" value="@Model.MaLich" />
                 <label class="sb-field">
                     <span>Lý do từ chối *</span>
-                    <textarea name="lyDoTuChoi" maxlength="1000" placeholder="Nhập lý do để người đặt có thể điều chỉnh..." required style="min-height:80px;"></textarea>
+                    <textarea name="lyDoTuChoi" maxlength="1000" placeholder="Nhập lý do để người đặt có thể điều chỉnh..." required></textarea>
                 </label>
                 <div class="sb-form-actions">
                     <button type="button" class="btn-sb" onclick="closeModals()">Quay lại</button>

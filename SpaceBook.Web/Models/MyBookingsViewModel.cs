@@ -15,7 +15,7 @@ public class MyBookingDto
     public string TrangThai { get; set; } = "";
 
     public string TrangThaiHienThi => TrangThai == "DaDuyet" && ThoiGianKetThuc <= DateTime.Now ? "HoanThanh" : TrangThai;
-    public bool CoTheHuy => (TrangThai == "ChoDuyet" || TrangThai == "DaDuyet") && ThoiGianBatDau > DateTime.Now;
+    public bool CoTheHuy { get; set; }
     public string TenTrangThai => TrangThaiHienThi switch
     {
         "ChoDuyet" => "Chờ duyệt", "DaDuyet" => "Đã duyệt", "TuChoi" => "Từ chối",

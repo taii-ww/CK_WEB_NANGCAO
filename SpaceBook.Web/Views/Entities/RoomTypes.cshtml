@@ -1,0 +1,136 @@
+@using System.Text.Json
+@model List<SpaceBook.Web.Models.LoaiPhongDto>
+@{
+    ViewData["Title"] = "Quản lý loại phòng";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Quản lý loại phòng</h1>
+        <p>Quản lý các loại phòng được sử dụng trong hệ thống.</p>
+    </div>
+    <div class="sb-heading-actions">
+        <button type="button" class="btn-sb primary" onclick="openCreateModal()">
+            <i class="bi bi-plus-lg"></i> Thêm loại phòng
+        </button>
+    </div>
+</div>
+
+<section class="sb-panel">
+    @await Html.PartialAsync("_EntitiesSearchToolbar", ("RoomTypes", "Tìm theo ký hiệu hoặc tên loại phòng..."))
+
+    <div class="sb-table-scroll">
+        <table class="sb-table">
+            <thead>
+                <tr>
+                    <th>Ký hiệu</th>
+                    <th>Tên loại phòng</th>
+                    <th>Mô tả</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="sb-empty-cell">Không có loại phòng nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><span class="sb-code-pill">@item.KyHieu</span></td>
+                            <td><strong>@item.TenLoai</strong></td>
+                            <td style="white-space:normal; max-width:340px;">@(string.IsNullOrWhiteSpace(item.MoTa) ? "—" : item.MoTa)</td>
+                            <td>
+                                <span class="sb-badge @(item.TrangThai == "HoatDong" ? "green" : "amber")">
+                                    @(item.TrangThai == "HoatDong" ? "Hoạt động" : "Tạm ngưng")
+                                </span>
+                            </td>
+                            <td style="text-align:right;">
+                                <div class="sb-table-actions" style="justify-content:flex-end;">
+                                    <button type="button" class="btn-sb sm"
+                                            onclick="openEditModal(@item.MaLoai, @Html.Raw(JsonSerializer.Serialize(item.KyHieu)), @Html.Raw(JsonSerializer.Serialize(item.TenLoai)), @Html.Raw(JsonSerializer.Serialize(item.MoTa ?? "")), @Html.Raw(JsonSerializer.Serialize(item.TrangThai)))">
+                                        Sửa
+                                    </button>
+                                    <form method="post" asp-controller="Entities" asp-action="Delete" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="type" value="types" />
+                                        <input type="hidden" name="id" value="@item.MaLoai" />
+                                        <button type="submit" class="btn-sb danger sm" onclick="return confirm('Bạn có chắc muốn xóa loại phòng @item.TenLoai?')">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Modal Thêm / Sửa Loại phòng -->
+<div class="sb-modal-overlay" id="roomTypeModal" hidden onclick="if(event.target.id==='roomTypeModal')closeModal()">
+    <div class="sb-modal" onclick="event.stopPropagation()">
+        <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
+        <h2 id="modalTitle">Thêm loại phòng mới</h2>
+        <p>Nhập thông tin ký hiệu, tên loại phòng và mô tả chi tiết.</p>
+
+        <form method="post" id="roomTypeForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="type" value="types" />
+            <input type="hidden" name="id" id="itemId" value="" />
+
+            <div class="sb-form-grid">
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="rtCode" required maxlength="30" /></label>
+                <label class="sb-field"><span>Tên loại phòng *</span><input name="TenLoai" id="rtName" required maxlength="100" /></label>
+            </div>
+            <label class="sb-field" style="margin-top:18px;"><span>Mô tả</span><textarea name="MoTa" id="rtDesc" maxlength="500"></textarea></label>
+            <label class="sb-field">
+                <span>Trạng thái</span>
+                <select name="TrangThai" id="rtStatus">
+                    <option value="HoatDong">Hoạt động</option>
+                    <option value="TamNgung">Tạm ngưng</option>
+                </select>
+            </label>
+
+            <div class="sb-form-actions">
+                <button type="button" class="btn-sb" onclick="closeModal()">Hủy</button>
+                <button type="submit" class="btn-sb primary">Lưu thông tin</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = "Thêm loại phòng mới";
+            document.getElementById('roomTypeForm').action = "/Entities/Create";
+            document.getElementById('itemId').value = "";
+            document.getElementById('rtCode').value = "";
+            document.getElementById('rtName').value = "";
+            document.getElementById('rtDesc').value = "";
+            document.getElementById('rtStatus').value = "HoatDong";
+            document.getElementById('roomTypeModal').hidden = false;
+        }
+
+        function openEditModal(id, code, name, desc, status) {
+            document.getElementById('modalTitle').innerText = "Chỉnh sửa loại phòng";
+            document.getElementById('roomTypeForm').action = "/Entities/Edit";
+            document.getElementById('itemId').value = id;
+            document.getElementById('rtCode').value = code || "";
+            document.getElementById('rtName').value = name || "";
+            document.getElementById('rtDesc').value = desc || "";
+            document.getElementById('rtStatus').value = status || "HoatDong";
+            document.getElementById('roomTypeModal').hidden = false;
+        }
+
+        function closeModal() {
+            document.getElementById('roomTypeModal').hidden = true;
+        }
+    </script>
+}

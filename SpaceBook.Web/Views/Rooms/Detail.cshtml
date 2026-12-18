@@ -1,38 +1,127 @@
-﻿@model SpaceBook.Web.Models.RoomDetailViewModel
+@model SpaceBook.Web.Models.RoomDetailViewModel
 @using SpaceBook.Web.Controllers
 @{
     ViewData["Title"] = "Chi tiết phòng";
     var query = SearchController.Query(Model.Criteria);
     var room = Model.Room;
 }
-<a href="@($"/Search/Index{query}")">← Quay lại danh sách phòng</a>
-@if (Model.Error != null) { <div class="alert alert-danger" role="alert">@Model.Error</div> }
-@if (room.MaPhong > 0) {
-    <div class="sb-page-heading">
-        <div><h1>@room.KyHieu – @room.TenPhong</h1><p>@room.TenToa · @room.TenLoai</p></div>
-        <a class="btn-sb primary" href="@($"/Booking/Index{query}{(query.Length == 0 ? "?" : "&")}maPhong={room.MaPhong}&ngaySuDung={Uri.EscapeDataString(Model.Criteria.Ngay ?? "")}")">Đặt phòng ngay</a>
+
+<a href="@($"/Search/Index{query}")" class="sb-text-link" style="margin-bottom:18px;">← Quay lại danh sách phòng</a>
+
+@if (Model.Error != null)
+{
+    <div class="sb-alert danger" role="alert">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span>@Model.Error</span>
     </div>
-    <div style="display:grid; grid-template-columns:1.8fr 1fr; gap:23px;">
-        <section class="sb-panel" style="padding:25px;">
-            @if (!string.IsNullOrEmpty(room.HinhAnhUrl)) { <img src="@room.HinhAnhUrl" alt="@room.TenPhong" style="width:100%; max-height:290px; object-fit:cover;" /> }
-            <p>@room.MoTa</p>
-            <p>Tầng: @(room.Tang?.ToString() ?? "Chưa cập nhật") · Sức chứa: @room.SucChua người · Trạng thái: @room.TrangThai</p>
-            <h2>Thiết bị</h2>
-            @if (Model.Error == null && !Model.Equipment.Any()) { <p>Chưa có thiết bị.</p> }
-            <ul>@foreach (var item in Model.Equipment) { <li>@item.TenTB: @item.SoLuong</li> }</ul>
+}
+
+@if (room.MaPhong > 0)
+{
+    <div class="sb-page-heading">
+        <div>
+            <h1>@room.KyHieu – @room.TenPhong</h1>
+            <p>@room.TenToa · @room.TenLoai</p>
+        </div>
+        <div class="sb-heading-actions">
+            <a class="btn-sb primary" href="@($"/Booking/Index{query}{(query.Length == 0 ? "?" : "&")}maPhong={room.MaPhong}&ngaySuDung={Uri.EscapeDataString(Model.Criteria.Ngay ?? "")}")">
+                <i class="bi bi-calendar-plus"></i> Đặt phòng ngay
+            </a>
+        </div>
+    </div>
+
+    <div class="sb-split-grid">
+        <section class="sb-panel sb-panel-body">
+            @if (!string.IsNullOrEmpty(room.HinhAnhUrl))
+            {
+                <img src="@room.HinhAnhUrl" alt="@room.TenPhong" style="width:100%; max-height:300px; object-fit:cover; border-radius:10px; margin-bottom:20px;" />
+            }
+
+            <h2 style="margin-bottom:16px;">Thông tin phòng</h2>
+            <div class="sb-grid-2" style="margin-bottom:20px;">
+                <div>
+                    <small class="sb-muted" style="display:block; margin-bottom:4px;">Tòa nhà &amp; Tầng</small>
+                    <strong>@room.TenToa · Tầng @(room.Tang?.ToString() ?? "Chưa cập nhật")</strong>
+                </div>
+                <div>
+                    <small class="sb-muted" style="display:block; margin-bottom:4px;">Loại phòng</small>
+                    <strong>@room.TenLoai</strong>
+                </div>
+                <div>
+                    <small class="sb-muted" style="display:block; margin-bottom:4px;">Sức chứa</small>
+                    <strong>@room.SucChua người</strong>
+                </div>
+                <div>
+                    <small class="sb-muted" style="display:block; margin-bottom:4px;">Trạng thái</small>
+                    <span class="sb-badge @(room.TrangThai == "HoatDong" ? "green" : "amber")">
+                        @(room.TrangThai == "HoatDong" ? "Hoạt động" : "Bảo trì")
+                    </span>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(room.MoTa))
+            {
+                <p style="color:var(--sb-text-secondary); margin-bottom:20px;">@room.MoTa</p>
+            }
+
+            <hr />
+
+            <h2 style="margin-bottom:14px;">Thiết bị được trang bị</h2>
+            @if (Model.Error == null && !Model.Equipment.Any())
+            {
+                <p class="sb-muted">Chưa có thiết bị nào được gán cho phòng này.</p>
+            }
+            else
+            {
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    @foreach (var item in Model.Equipment)
+                    {
+                        <span class="sb-badge blue">@item.TenTB (@item.SoLuong)</span>
+                    }
+                </div>
+            }
         </section>
-        <section class="sb-panel" style="padding:25px;">
-            <h2>Lịch sử dụng trong ngày</h2>
-            <form method="get" asp-action="Detail" asp-route-id="@room.MaPhong">
-                <input type="date" name="Ngay" value="@Model.Criteria.Ngay" required />
-                <input type="hidden" name="GioBatDau" value="@Model.Criteria.GioBatDau" /><input type="hidden" name="GioKetThuc" value="@Model.Criteria.GioKetThuc" />
-                <input type="hidden" name="SoNguoi" value="@Model.Criteria.SoNguoi" /><input type="hidden" name="MaToa" value="@Model.Criteria.MaToa" /><input type="hidden" name="MaLoai" value="@Model.Criteria.MaLoai" /><input type="hidden" name="SapXep" value="@Model.Criteria.SapXep" />
-                @foreach (var id in Model.Criteria.MaTB) { <input type="hidden" name="MaTB" value="@id" /> }
-                <button type="submit" class="btn-sb">Xem lịch</button>
+
+        <section class="sb-panel sb-panel-body">
+            <h2 style="margin-bottom:16px;">Lịch sử dụng trong ngày</h2>
+            <form method="get" asp-action="Detail" asp-route-id="@room.MaPhong" style="display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;">
+                <input type="date" name="Ngay" aria-label="Chọn ngày xem lịch" value="@Model.Criteria.Ngay" required style="flex:1; min-width:160px;" />
+                <input type="hidden" name="GioBatDau" value="@Model.Criteria.GioBatDau" />
+                <input type="hidden" name="GioKetThuc" value="@Model.Criteria.GioKetThuc" />
+                <input type="hidden" name="SoNguoi" value="@Model.Criteria.SoNguoi" />
+                <input type="hidden" name="MaToa" value="@Model.Criteria.MaToa" />
+                <input type="hidden" name="MaLoai" value="@Model.Criteria.MaLoai" />
+                <input type="hidden" name="SapXep" value="@Model.Criteria.SapXep" />
+                @foreach (var id in Model.Criteria.MaTB)
+                {
+                    <input type="hidden" name="MaTB" value="@id" />
+                }
+                <button type="submit" class="btn-sb primary">Xem lịch</button>
             </form>
-            @if (Model.Error == null && !Model.Schedule.Any()) { <p>Không có lịch sử dụng trong ngày.</p> }
-            @foreach (var item in Model.Schedule) { <p>@item.ThoiGianBatDau.ToString("dd/MM HH:mm") – @item.ThoiGianKetThuc.ToString("dd/MM HH:mm") · Đã có lịch</p> }
-            <div class="sb-info-note">Bạn cần gửi yêu cầu và chờ phê duyệt trước khi sử dụng phòng.</div>
+
+            @if (Model.Error == null && !Model.Schedule.Any())
+            {
+                <p class="sb-muted">Phòng hiện chưa có lịch đặt trong ngày đã chọn.</p>
+            }
+            else
+            {
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    @foreach (var item in Model.Schedule)
+                    {
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border:1px solid var(--sb-border); border-radius:8px; background:var(--sb-surface-muted); font-size:14px;">
+                            <strong>@item.ThoiGianBatDau.ToString("dd/MM HH:mm") – @item.ThoiGianKetThuc.ToString("HH:mm")</strong>
+                            <span class="sb-badge @(item.TrangThai == "DaDuyet" ? "green" : "amber")">
+                                @(item.TrangThai == "DaDuyet" ? "Đã duyệt" : "Chờ duyệt")
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="sb-info-note">
+                <i class="bi bi-info-circle"></i>
+                <span>Bạn cần gửi yêu cầu và chờ phê duyệt trước khi sử dụng phòng.</span>
+            </div>
         </section>
     </div>
 }

@@ -1,20 +1,60 @@
 @model MyBookingDto
-@{ ViewData["Title"] = "Chi tiết lịch đặt"; }
-<div class="sb-page-heading"><div><h1>Chi tiết lịch đặt #@Model.MaLich</h1></div></div>
-@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
-<section class="sb-panel" style="padding:24px;">
-    <p><strong>Phòng:</strong> @Model.TenPhong — @Model.TenToa</p>
-    <p><strong>Thời gian:</strong> @Model.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm") – @Model.ThoiGianKetThuc.ToString("dd/MM/yyyy HH:mm")</p>
-    <p><strong>Số người:</strong> @Model.SoNguoi</p>
-    <p><strong>Mục đích:</strong> @Model.MucDich</p>
-    <p><strong>Ghi chú:</strong> @(Model.GhiChu ?? "—")</p>
-    <p><strong>Trạng thái:</strong> @Model.TenTrangThai</p>
-    @if (Model.CoTheHuy)
+@{
+    ViewData["Title"] = $"Chi tiết lịch đặt #{Model.MaLich}";
+    var badge = Model.TrangThai switch
     {
-        <form asp-action="Cancel" asp-route-id="@Model.MaLich" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch đặt này?');">
-            <button type="submit" class="btn btn-danger">Hủy lịch</button>
-        </form>
-    }
-    <a asp-action="Index">Quay lại lịch đặt</a> | <a asp-action="History">Lịch sử</a>
+        "ChoDuyet" => "amber",
+        "DaDuyet" or "HoanThanh" => "green",
+        "TuChoi" => "red",
+        _ => "gray"
+    };
+}
+
+<a asp-action="Index" class="sb-text-link" style="margin-bottom:18px;">← Quay lại lịch đặt của tôi</a>
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Chi tiết lịch đặt #@Model.MaLich</h1>
+        <p>Thông tin chi tiết yêu cầu đặt phòng của bạn.</p>
+    </div>
+    <div class="sb-heading-actions">
+        <span class="sb-badge @badge">@Model.TenTrangThai</span>
+    </div>
+</div>
+
+<section class="sb-panel sb-panel-body" style="max-width:860px;">
+    <div class="sb-grid-2" style="margin-bottom:20px;">
+        <div>
+            <small class="sb-muted" style="display:block; margin-bottom:4px;">Phòng &amp; Tòa nhà</small>
+            <strong>@Model.TenPhong — @Model.TenToa</strong>
+        </div>
+        <div>
+            <small class="sb-muted" style="display:block; margin-bottom:4px;">Thời gian sử dụng</small>
+            <strong>@Model.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm") – @Model.ThoiGianKetThuc.ToString("dd/MM/yyyy HH:mm")</strong>
+        </div>
+        <div>
+            <small class="sb-muted" style="display:block; margin-bottom:4px;">Số người tham gia</small>
+            <strong>@Model.SoNguoi người</strong>
+        </div>
+        <div>
+            <small class="sb-muted" style="display:block; margin-bottom:4px;">Mục đích</small>
+            <strong>@Model.MucDich</strong>
+        </div>
+    </div>
+
+    <div style="background:var(--sb-surface-muted); border:1px solid var(--sb-border); border-radius:8px; padding:14px 16px; margin-bottom:18px;">
+        <small class="sb-muted" style="display:block; margin-bottom:4px;">Ghi chú</small>
+        <span>@(string.IsNullOrWhiteSpace(Model.GhiChu) ? "—" : Model.GhiChu)</span>
+    </div>
+
+    <div class="sb-form-actions">
+        <a asp-action="History" class="btn-sb">Lịch sử đặt phòng</a>
+        @if (Model.CoTheHuy)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.MaLich" method="post" class="m-0" onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch đặt này?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-sb danger">Hủy lịch</button>
+            </form>
+        }
+    </div>
 </section>

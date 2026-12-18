@@ -1,4 +1,4 @@
-﻿@model BookingViewModel
+@model BookingViewModel
 @{
     ViewData["Title"] = "Tạo yêu cầu đặt phòng";
 }
@@ -6,65 +6,81 @@
 <div class="sb-page-heading">
     <div>
         <h1>Tạo yêu cầu đặt phòng</h1>
-        <p>Điền đầy đủ thông tin để gửi yêu cầu đến bộ phận quản lý.</p>
+        <p>Điền đầy đủ thông tin để gửi yêu cầu đến bộ phận quản lý xét duyệt.</p>
     </div>
 </div>
 
-<form asp-action="Index" method="post" class="sb-panel" style="display:grid; grid-template-columns: 1.8fr 1fr; gap:23px; align-items:start; border:0; background:transparent; box-shadow:none;">
-    <div class="sb-panel" style="padding:25px;">
-        <h2 style="margin-top:0;">Thông tin đặt phòng</h2>
-        <div asp-validation-summary="All" role="alert" style="color:#b42318;"></div>
+<form asp-action="Index" method="post" class="sb-split-grid">
+    <div class="sb-panel sb-panel-body">
+        <h2 style="margin-bottom:18px;">Thông tin đặt phòng</h2>
+        <div asp-validation-summary="All" role="alert"></div>
         <input asp-for="MaPhong" type="hidden" />
+
         <div class="sb-form-grid">
             <label class="sb-field"><span>Ngày sử dụng *</span><input asp-for="NgaySuDung" type="date" required /></label>
             <label class="sb-field"><span>Số người tham gia *</span><input asp-for="SoNguoi" type="number" required min="1" max="@(Model.Phong?.SucChua)" /></label>
             <label class="sb-field"><span>Giờ bắt đầu *</span><input asp-for="GioBatDau" type="time" required /></label>
             <label class="sb-field"><span>Giờ kết thúc *</span><input asp-for="GioKetThuc" type="time" required /></label>
         </div>
+
         <label class="sb-field" style="margin-top:18px;">
             <span>Mục đích sử dụng *</span>
-            <textarea asp-for="MucDich" required maxlength="500" placeholder="Ví dụ: Học nhóm môn Lập trình Web nâng cao" style="min-height:80px;"></textarea>
+            <textarea asp-for="MucDich" required maxlength="500" placeholder="Ví dụ: Học nhóm môn Lập trình Web nâng cao"></textarea>
         </label>
         <label class="sb-field">
             <span>Ghi chú</span>
-            <textarea asp-for="GhiChu" maxlength="1000" placeholder="Thông tin bổ sung hoặc yêu cầu hỗ trợ..." style="min-height:60px;"></textarea>
+            <textarea asp-for="GhiChu" maxlength="1000" placeholder="Thông tin bổ sung hoặc yêu cầu hỗ trợ..."></textarea>
         </label>
+
         <div class="sb-form-actions">
             <a asp-controller="Search" asp-action="Index" class="btn-sb">Quay lại</a>
             <button type="submit" class="btn-sb primary" disabled="@(Model.Phong == null)">Xác nhận đặt phòng</button>
         </div>
     </div>
-    <div class="sb-panel" style="padding:25px;">
-        <h2 style="margin-top:0; font-size:16px;">Tóm tắt yêu cầu</h2>
+
+    <div class="sb-panel sb-panel-body">
+        <h2 style="margin-bottom:16px;">Tóm tắt yêu cầu</h2>
         @if (Model.Phong != null)
         {
-            <h3 style="margin:10px 0 6px 0;">@Model.Phong.KyHieu – @Model.Phong.TenPhong</h3>
-            <p>@Model.Phong.TenToa · @Model.Phong.SucChua chỗ</p>
+            <div style="background:var(--sb-surface-muted); border:1px solid var(--sb-border); border-radius:10px; padding:16px; margin-bottom:18px;">
+                <span class="sb-code-pill" style="margin-bottom:8px;">@Model.Phong.KyHieu</span>
+                <h3 style="margin-bottom:4px;">@Model.Phong.TenPhong</h3>
+                <p class="sb-muted" style="margin:0;">@Model.Phong.TenToa · @Model.Phong.SucChua chỗ</p>
+            </div>
         }
         else
         {
-            <p>Chưa chọn phòng.</p>
+            <p class="sb-muted">Chưa chọn phòng.</p>
         }
-        <hr />
-        <p>Ngày sử dụng <strong id="summary-date"></strong></p>
-        <p>Thời gian <strong id="summary-time"></strong></p>
-        <p>Người tham gia <strong id="summary-people"></strong></p>
-        <div class="sb-info-note">Yêu cầu của bạn sẽ được xét duyệt trong giờ hành chính.</div>
+
+        <div style="display:flex; flex-direction:column; gap:12px; font-size:14px;">
+            <div style="display:flex; justify-content:space-between;"><span class="sb-muted">Ngày sử dụng</span><strong id="summary-date">—</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span class="sb-muted">Thời gian</span><strong id="summary-time">—</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span class="sb-muted">Người tham gia</span><strong id="summary-people">—</strong></div>
+        </div>
+
+        <div class="sb-info-note">
+            <i class="bi bi-info-circle"></i>
+            <span>Yêu cầu của bạn sẽ được tạo ở trạng thái Chờ duyệt và xét duyệt trong giờ hành chính.</span>
+        </div>
     </div>
 </form>
-<script>
-    (() => {
-        const date = document.getElementById('NgaySuDung');
-        const start = document.getElementById('GioBatDau');
-        const end = document.getElementById('GioKetThuc');
-        const people = document.getElementById('SoNguoi');
-        function updateSummary() {
-            const parts = date.value.split('-');
-            document.getElementById('summary-date').textContent = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : '—';
-            document.getElementById('summary-time').textContent = `${start.value || '—'} – ${end.value || '—'}`;
-            document.getElementById('summary-people').textContent = people.value ? `${people.value} người` : '—';
-        }
-        [date, start, end, people].forEach(input => input.addEventListener('input', updateSummary));
-        updateSummary();
-    })();
-</script>
+
+@section Scripts {
+    <script>
+        (() => {
+            const date = document.getElementById('NgaySuDung');
+            const start = document.getElementById('GioBatDau');
+            const end = document.getElementById('GioKetThuc');
+            const people = document.getElementById('SoNguoi');
+            function updateSummary() {
+                const parts = date.value.split('-');
+                document.getElementById('summary-date').textContent = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : '—';
+                document.getElementById('summary-time').textContent = `${start.value || '—'} – ${end.value || '—'}`;
+                document.getElementById('summary-people').textContent = people.value ? `${people.value} người` : '—';
+            }
+            [date, start, end, people].forEach(input => input.addEventListener('input', updateSummary));
+            updateSummary();
+        })();
+    </script>
+}
