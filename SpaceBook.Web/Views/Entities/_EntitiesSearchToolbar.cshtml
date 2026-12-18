@@ -1,0 +1,17 @@
+@model (string ActionName, string Placeholder)
+@{
+    var search = ViewBag.Search as string ?? "";
+}
+<div class="sb-toolbar">
+    <form method="get" asp-controller="Entities" asp-action="@Model.ActionName" style="display:flex; align-items:center; gap:12px; flex:1; flex-wrap:wrap;">
+        <div class="sb-search-box">
+            <i class="bi bi-search"></i>
+            <input name="search" value="@search" placeholder="@Model.Placeholder" />
+        </div>
+        <button type="submit" class="btn-sb primary"><i class="bi bi-search"></i> Tìm kiếm</button>
+        @if (!string.IsNullOrWhiteSpace(search))
+        {
+            <a asp-controller="Entities" asp-action="@Model.ActionName" class="btn-sb">Đặt lại</a>
+        }
+    </form>
+</div>

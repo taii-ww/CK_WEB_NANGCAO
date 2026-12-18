@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SpaceBook.Web.Helpers;
@@ -7,6 +8,7 @@ namespace SpaceBook.Web.Controllers;
 
 public class EntitiesController : Controller
 {
+    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
     private readonly IHttpClientFactory _httpClientFactory;
 
     public EntitiesController(IHttpClientFactory httpClientFactory) => _httpClientFactory = httpClientFactory;
@@ -20,12 +22,20 @@ public class EntitiesController : Controller
         return role == "Admin" || role == "Manager";
     }
 
-    private static string NormalizeType(string? type) => type switch
+    private static string NormalizeType(string? type) => (type ?? "").ToLowerInvariant() switch
     {
         "buildings" => "buildings",
-        "types" => "types",
+        "types" or "roomtypes" => "types",
         "equipment" => "equipment",
         _ => "accounts"
+    };
+
+    private static string ActionNameForType(string type) => type switch
+    {
+        "buildings" => nameof(Buildings),
+        "types" => nameof(RoomTypes),
+        "equipment" => nameof(Equipment),
+        _ => nameof(Accounts)
     };
 
     private static async Task<string> ReadApiMessageAsync(HttpResponseMessage response, string fallback)
@@ -48,93 +58,123 @@ public class EntitiesController : Controller
                 }
             }
         }
-        catch
-        {
-            // Fallback khi response không phải JSON chuẩn
-        }
+        catch { }
 
         return fallback;
     }
 
-    public async Task<IActionResult> Index(string type = "accounts", string? search = null)
+    private async Task<(List<T> Items, IActionResult? RedirectResult)> LoadEntitiesAsync<T>(
+        string type,
+        string apiUrl,
+        string? search,
+        Func<T, string, bool> filterPredicate)
     {
-        type = NormalizeType(type);
         var role = HttpContext.Session.GetString("Role") ?? "";
-
         if (!IsAllowed(type))
         {
             if (role == "Manager" && type == "accounts")
-                return RedirectToAction("Index", new { type = "buildings" });
+                return (new List<T>(), RedirectToAction(nameof(Buildings)));
 
             TempData["Error"] = "Bạn không có quyền truy cập khu vực này.";
-            return RedirectToAction("Index", "Dashboard");
+            return (new List<T>(), RedirectToAction("Index", "Dashboard"));
         }
 
-        ViewBag.Type = type;
         ViewBag.Search = search;
-        ViewData["Title"] = type switch
-        {
-            "accounts" => "Quản lý tài khoản",
-            "buildings" => "Quản lý tòa nhà",
-            "types" => "Quản lý loại phòng",
-            "equipment" => "Quản lý thiết bị",
-            _ => "Quản lý danh mục"
-        };
-
         var client = _httpClientFactory.CreateClient("SpaceBookAPI");
         client.AddJwtToken(HttpContext.Session);
 
         try
         {
-            var url = type switch
+            var res = await client.GetAsync(apiUrl);
+            if (res.StatusCode == HttpStatusCode.Unauthorized)
             {
-                "buildings" => "api/catalog/toanha",
-                "types" => "api/catalog/loaiphong",
-                "equipment" => "api/catalog/thietbi",
-                _ => "api/users"
-            };
-
-            var res = await client.GetAsync(url);
-            if (!res.IsSuccessStatusCode)
-            {
-                ViewBag.Data = null;
-                TempData["Error"] = await ReadApiMessageAsync(res, "Không thể tải dữ liệu từ máy chủ API.");
-                return View();
+                HttpContext.Session.Clear();
+                return (new List<T>(), RedirectToAction("Login", "Auth"));
             }
 
-            var jsonString = await res.Content.ReadAsStringAsync();
+            if (!res.IsSuccessStatusCode)
+            {
+                TempData["Error"] = await ReadApiMessageAsync(res, "Không thể tải dữ liệu từ máy chủ API.");
+                return (new List<T>(), null);
+            }
+
+            var json = await res.Content.ReadAsStringAsync();
+            var list = JsonSerializer.Deserialize<List<T>>(json, JsonOpts) ?? new List<T>();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var lowerSearch = search.Trim().ToLowerInvariant();
-                if (type == "buildings")
-                    ViewBag.Data = JsonSerializer.Deserialize<List<ToaNhaDto>>(jsonString, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })?.Where(x => x.TenToa.ToLowerInvariant().Contains(lowerSearch) || x.KyHieu.ToLowerInvariant().Contains(lowerSearch)).ToList();
-                else if (type == "types")
-                    ViewBag.Data = JsonSerializer.Deserialize<List<LoaiPhongDto>>(jsonString, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })?.Where(x => x.TenLoai.ToLowerInvariant().Contains(lowerSearch) || x.KyHieu.ToLowerInvariant().Contains(lowerSearch)).ToList();
-                else if (type == "equipment")
-                    ViewBag.Data = JsonSerializer.Deserialize<List<ThietBiDto>>(jsonString, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })?.Where(x => x.TenTB.ToLowerInvariant().Contains(lowerSearch) || x.KyHieu.ToLowerInvariant().Contains(lowerSearch)).ToList();
-                else
-                    ViewBag.Data = JsonSerializer.Deserialize<List<NguoiDungDto>>(jsonString, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })?.Where(x => x.TenND.ToLowerInvariant().Contains(lowerSearch) || x.Email.ToLowerInvariant().Contains(lowerSearch) || (!string.IsNullOrEmpty(x.MaDinhDanh) && x.MaDinhDanh.ToLowerInvariant().Contains(lowerSearch))).ToList();
+                var keyword = search.Trim().ToLowerInvariant();
+                list = list.Where(item => filterPredicate(item, keyword)).ToList();
             }
-            else
-            {
-                if (type == "buildings")
-                    ViewBag.Data = JsonSerializer.Deserialize<List<ToaNhaDto>>(jsonString, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                else if (type == "types")
-                    ViewBag.Data = JsonSerializer.Deserialize<List<LoaiPhongDto>>(jsonString, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                else if (type == "equipment")
-                    ViewBag.Data = JsonSerializer.Deserialize<List<ThietBiDto>>(jsonString, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                else
-                    ViewBag.Data = JsonSerializer.Deserialize<List<NguoiDungDto>>(jsonString, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            }
+
+            return (list, null);
         }
         catch
         {
-            ViewBag.Data = null;
-            TempData["Error"] = "Không thể tải dữ liệu từ máy chủ API.";
+            TempData["Error"] = "Không thể kết nối tới máy chủ API.";
+            return (new List<T>(), null);
         }
+    }
 
-        return View();
+    // Chuyển hướng URL cũ /Entities/Index?type=... sang 4 trang độc lập mới
+    public IActionResult Index(string type = "accounts", string? search = null)
+    {
+        var normalized = NormalizeType(type);
+        return RedirectToAction(ActionNameForType(normalized), new { search });
+    }
+
+    public async Task<IActionResult> Accounts(string? search = null)
+    {
+        ViewData["Title"] = "Quản lý tài khoản";
+        var (items, redirect) = await LoadEntitiesAsync<NguoiDungDto>(
+            "accounts",
+            "api/users",
+            search,
+            (x, kw) => x.TenND.ToLowerInvariant().Contains(kw)
+                       || x.Email.ToLowerInvariant().Contains(kw)
+                       || (!string.IsNullOrEmpty(x.MaDinhDanh) && x.MaDinhDanh.ToLowerInvariant().Contains(kw)));
+
+        if (redirect != null) return redirect;
+        return View(items);
+    }
+
+    public async Task<IActionResult> Buildings(string? search = null)
+    {
+        ViewData["Title"] = "Quản lý tòa nhà";
+        var (items, redirect) = await LoadEntitiesAsync<ToaNhaDto>(
+            "buildings",
+            "api/catalog/toanha",
+            search,
+            (x, kw) => x.TenToa.ToLowerInvariant().Contains(kw) || x.KyHieu.ToLowerInvariant().Contains(kw));
+
+        if (redirect != null) return redirect;
+        return View(items);
+    }
+
+    public async Task<IActionResult> RoomTypes(string? search = null)
+    {
+        ViewData["Title"] = "Quản lý loại phòng";
+        var (items, redirect) = await LoadEntitiesAsync<LoaiPhongDto>(
+            "types",
+            "api/catalog/loaiphong",
+            search,
+            (x, kw) => x.TenLoai.ToLowerInvariant().Contains(kw) || x.KyHieu.ToLowerInvariant().Contains(kw));
+
+        if (redirect != null) return redirect;
+        return View(items);
+    }
+
+    public async Task<IActionResult> Equipment(string? search = null)
+    {
+        ViewData["Title"] = "Quản lý thiết bị";
+        var (items, redirect) = await LoadEntitiesAsync<ThietBiDto>(
+            "equipment",
+            "api/catalog/thietbi",
+            search,
+            (x, kw) => x.TenTB.ToLowerInvariant().Contains(kw) || x.KyHieu.ToLowerInvariant().Contains(kw));
+
+        if (redirect != null) return redirect;
+        return View(items);
     }
 
     [HttpPost]
@@ -142,6 +182,8 @@ public class EntitiesController : Controller
     public async Task<IActionResult> Create(string type, IFormCollection form)
     {
         type = NormalizeType(type);
+        var returnAction = ActionNameForType(type);
+
         if (!IsAllowed(type))
         {
             TempData["Error"] = "Bạn không có quyền thực hiện thao tác này.";
@@ -192,7 +234,7 @@ public class EntitiesController : Controller
                 if (string.IsNullOrWhiteSpace(matKhau) || matKhau.Length < 6)
                 {
                     TempData["Error"] = "Mật khẩu ban đầu là bắt buộc và phải có ít nhất 6 ký tự.";
-                    return RedirectToAction("Index", new { type });
+                    return RedirectToAction(returnAction);
                 }
 
                 payload = new
@@ -225,7 +267,7 @@ public class EntitiesController : Controller
             TempData["Error"] = "Đã xảy ra lỗi khi thêm mới dữ liệu.";
         }
 
-        return RedirectToAction("Index", new { type });
+        return RedirectToAction(returnAction);
     }
 
     [HttpPost]
@@ -233,6 +275,8 @@ public class EntitiesController : Controller
     public async Task<IActionResult> Edit(string type, int id, IFormCollection form)
     {
         type = NormalizeType(type);
+        var returnAction = ActionNameForType(type);
+
         if (!IsAllowed(type))
         {
             TempData["Error"] = "Bạn không có quyền thực hiện thao tác này.";
@@ -310,7 +354,7 @@ public class EntitiesController : Controller
             TempData["Error"] = "Đã xảy ra lỗi khi cập nhật dữ liệu.";
         }
 
-        return RedirectToAction("Index", new { type });
+        return RedirectToAction(returnAction);
     }
 
     [HttpPost]
@@ -318,6 +362,8 @@ public class EntitiesController : Controller
     public async Task<IActionResult> Delete(string type, int id)
     {
         type = NormalizeType(type);
+        var returnAction = ActionNameForType(type);
+
         if (!IsAllowed(type))
         {
             TempData["Error"] = "Bạn không có quyền thực hiện thao tác này.";
@@ -351,7 +397,7 @@ public class EntitiesController : Controller
             TempData["Error"] = "Lỗi kết nối khi thực hiện thao tác.";
         }
 
-        return RedirectToAction("Index", new { type });
+        return RedirectToAction(returnAction);
     }
 
     [HttpPost]
@@ -380,6 +426,6 @@ public class EntitiesController : Controller
             TempData["Error"] = "Lỗi kết nối khi mở khóa tài khoản.";
         }
 
-        return RedirectToAction("Index", new { type = "accounts" });
+        return RedirectToAction(nameof(Accounts));
     }
 }

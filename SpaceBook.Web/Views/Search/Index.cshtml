@@ -1,37 +1,127 @@
-﻿@model SpaceBook.Web.Models.RoomSearchViewModel
+@model SpaceBook.Web.Models.RoomSearchViewModel
 @using SpaceBook.Web.Controllers
 @{
     ViewData["Title"] = "Tìm kiếm phòng";
     var c = Model.Criteria;
     var query = SearchController.Query(c);
 }
-<div class="sb-page-heading"><div><h1>Tìm kiếm phòng học</h1><p>Tìm không gian phù hợp cho học tập và giảng dạy.</p></div></div>
-<form method="get" asp-controller="Search" asp-action="Index" class="sb-panel" style="padding:22px; margin-bottom:27px;">
-    <div class="sb-form-grid" style="gap:12px;">
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Tìm kiếm phòng học</h1>
+        <p>Tìm phòng học, phòng họp còn trống phù hợp theo thời gian, sức chứa và thiết bị.</p>
+    </div>
+</div>
+
+<form method="get" asp-controller="Search" asp-action="Index" class="sb-panel sb-panel-body" style="margin-bottom:28px;">
+    <div class="sb-form-grid" style="grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));">
         <label class="sb-field"><span>Ngày sử dụng</span><input type="date" name="Ngay" value="@c.Ngay" /></label>
         <label class="sb-field"><span>Giờ bắt đầu</span><input type="time" name="GioBatDau" value="@c.GioBatDau" /></label>
         <label class="sb-field"><span>Giờ kết thúc</span><input type="time" name="GioKetThuc" value="@c.GioKetThuc" /></label>
-        <label class="sb-field"><span>Số người</span><input type="number" name="SoNguoi" min="1" value="@c.SoNguoi" /></label>
-        <label class="sb-field"><span>Tòa nhà</span><select name="MaToa"><option value="">Tất cả</option>@foreach (var item in Model.Options.ToaNha) { <option value="@item.MaToa" selected="@(c.MaToa == item.MaToa)">@item.TenToa</option> }</select></label>
-        <label class="sb-field"><span>Loại phòng</span><select name="MaLoai"><option value="">Tất cả</option>@foreach (var item in Model.Options.LoaiPhong) { <option value="@item.MaLoai" selected="@(c.MaLoai == item.MaLoai)">@item.TenLoai</option> }</select></label>
-        <label class="sb-field"><span>Sắp xếp</span><select name="SapXep"><option value="phuHop" selected="@(c.SapXep != "sucChua")">Mức độ phù hợp</option><option value="sucChua" selected="@(c.SapXep == "sucChua")">Sức chứa tăng dần</option></select></label>
+        <label class="sb-field"><span>Số người</span><input type="number" name="SoNguoi" min="1" value="@c.SoNguoi" placeholder="Ví dụ: 30" /></label>
+        <label class="sb-field">
+            <span>Tòa nhà</span>
+            <select name="MaToa">
+                <option value="">Tất cả tòa nhà</option>
+                @foreach (var item in Model.Options.ToaNha)
+                {
+                    <option value="@item.MaToa" selected="@(c.MaToa == item.MaToa)">@item.TenToa</option>
+                }
+            </select>
+        </label>
+        <label class="sb-field">
+            <span>Loại phòng</span>
+            <select name="MaLoai">
+                <option value="">Tất cả loại phòng</option>
+                @foreach (var item in Model.Options.LoaiPhong)
+                {
+                    <option value="@item.MaLoai" selected="@(c.MaLoai == item.MaLoai)">@item.TenLoai</option>
+                }
+            </select>
+        </label>
+        <label class="sb-field">
+            <span>Sắp xếp</span>
+            <select name="SapXep">
+                <option value="phuHop" selected="@(c.SapXep != "sucChua")">Mức độ phù hợp</option>
+                <option value="sucChua" selected="@(c.SapXep == "sucChua")">Sức chứa tăng dần</option>
+            </select>
+        </label>
     </div>
-    <fieldset><legend style="font-size:12px;">Thiết bị</legend>@foreach (var item in Model.Options.ThietBi) { <label style="margin-right:16px;"><input type="checkbox" name="MaTB" value="@item.MaTB" checked="@c.MaTB.Contains(item.MaTB)" /> @item.TenTB</label> }</fieldset>
-    <button type="submit" class="btn-sb primary">Tìm phòng</button>
-</form>
-@if (Model.Error != null) { <div class="alert alert-danger" role="alert">@Model.Error</div> }
-else {
-    <h2>Tìm thấy @Model.Total phòng phù hợp</h2>
-    @if (!Model.Rooms.Any()) { <p>Không có phòng phù hợp với tiêu chí đã chọn.</p> }
-    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:22px;">
-    @foreach (var room in Model.Rooms) {
-        <article class="sb-panel" style="padding:19px;">
-            <h2>@room.KyHieu – @room.TenPhong</h2>
-            <p>@room.TenToa · @room.TenLoai · @room.SucChua chỗ</p>
-            <p>@string.Join(", ", room.ThietBi.Select(t => t.TenTB))</p>
-            <a class="btn-sb" href="@($"/Rooms/Detail/{room.MaPhong}{query}")">Xem chi tiết</a>
-            <a class="btn-sb primary" href="@($"/Booking/Index{query}{(query.Length == 0 ? "?" : "&")}maPhong={room.MaPhong}&ngaySuDung={Uri.EscapeDataString(c.Ngay ?? "")}")">Đặt phòng</a>
-        </article>
+
+    @if (Model.Options.ThietBi.Any())
+    {
+        <fieldset style="border:1px solid var(--sb-border); border-radius:10px; padding:14px 18px; margin-top:18px;">
+            <legend style="font-size:13.5px; font-weight:600; color:var(--sb-text-secondary); width:auto; padding:0 8px; float:none; margin-bottom:0;">Thiết bị yêu cầu</legend>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-top:6px;">
+                @foreach (var item in Model.Options.ThietBi)
+                {
+                    <label style="display:inline-flex; align-items:center; gap:8px; font-size:14px; color:var(--sb-text-secondary);">
+                        <input type="checkbox" name="MaTB" value="@item.MaTB" checked="@c.MaTB.Contains(item.MaTB)" />
+                        <span>@item.TenTB</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
     }
+
+    <div class="sb-form-actions" style="border-top:0; padding-top:16px; margin-top:8px;">
+        <a asp-controller="Search" asp-action="Index" class="btn-sb">Đặt lại</a>
+        <button type="submit" class="btn-sb primary"><i class="bi bi-search"></i> Tìm phòng</button>
     </div>
+</form>
+
+@if (Model.Error != null)
+{
+    <div class="sb-alert danger" role="alert">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span>@Model.Error</span>
+    </div>
+}
+else
+{
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+        <h2>Tìm thấy @Model.Total phòng phù hợp</h2>
+    </div>
+
+    @if (!Model.Rooms.Any())
+    {
+        <div class="sb-panel sb-panel-body" style="text-align:center;">
+            <p class="sb-muted" style="margin:0;">Không có phòng phù hợp với tiêu chí đã chọn. Vui lòng thử lại với khung giờ hoặc điều kiện khác.</p>
+        </div>
+    }
+    else
+    {
+        <div class="sb-cards-grid">
+            @foreach (var room in Model.Rooms)
+            {
+                <article class="sb-panel sb-panel-body" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+                            <span class="sb-code-pill">@room.KyHieu</span>
+                            <span class="sb-badge green">@room.SucChua chỗ</span>
+                        </div>
+                        <h3 style="font-size:17px; margin-bottom:6px;">@room.TenPhong</h3>
+                        <p class="sb-muted" style="margin:0 0 12px;">@room.TenToa · @room.TenLoai</p>
+                        @if (room.ThietBi.Any())
+                        {
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                @foreach (var tb in room.ThietBi)
+                                {
+                                    <span class="sb-badge blue">@tb.TenTB</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="sb-muted" style="margin:0;">Trang bị cơ bản</p>
+                        }
+                    </div>
+                    <div style="display:flex; gap:10px; padding-top:14px; border-top:1px solid var(--sb-border-soft);">
+                        <a class="btn-sb" style="flex:1;" href="@($"/Rooms/Detail/{room.MaPhong}{query}")">Xem chi tiết</a>
+                        <a class="btn-sb primary" style="flex:1;" href="@($"/Booking/Index{query}{(query.Length == 0 ? "?" : "&")}maPhong={room.MaPhong}&ngaySuDung={Uri.EscapeDataString(c.Ngay ?? "")}")">Đặt phòng</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
 }

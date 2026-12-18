@@ -23,7 +23,7 @@
         : isAdmin
         ? new[]
         {
-            ("Tổng số tài khoản", Model.TotalAccounts.ToString(), "Tài khoản trong hệ thống", "people", "/Entities/Index?type=accounts"),
+            ("Tổng số tài khoản", Model.TotalAccounts.ToString(), "Tài khoản trong hệ thống", "people", "/Entities/Accounts"),
             ("Tổng số phòng", Model.TotalRooms.ToString(), $"{Model.ActiveRooms} hoạt động · {Model.MaintenanceRooms} bảo trì", "door-open", "/Rooms/Index"),
             ("Tổng lượt đặt phòng", Model.TotalBookings.ToString(), "Không tính lịch đã hủy", "calendar-check", "/Requests/Index"),
             ("Yêu cầu chờ duyệt", Model.PendingRequests.ToString(), "Cần được xét duyệt", "clock", "/Requests/Index?trangThai=ChoDuyet")
@@ -71,7 +71,7 @@
         </h1>
         <p>
             @(isUser
-                ? "Một không gian phù hợp cho những ý tưởng lớn của bạn."
+                ? "Theo dõi trạng thái các yêu cầu đặt phòng và tìm không gian phù hợp."
                 : $"Chào mừng trở lại, {fullName}. Số liệu được tổng hợp trực tiếp từ cơ sở dữ liệu.")
         </p>
     </div>
@@ -90,16 +90,14 @@
     @for (int i = 0; i < cards.Length; i++)
     {
         var c = cards[i];
-        <button class="sb-stat" onclick="location.href='@c.url'">
+        <button type="button" class="sb-stat" onclick="location.href='@c.url'">
             <div class="sb-stat-top">
                 <span>@c.label</span>
                 <span class="sb-stat-icon s@i"><i class="bi bi-@c.icon"></i></span>
             </div>
-            <div class="sb-stat-value">
-                @c.value
-            </div>
+            <div class="sb-stat-value">@c.value</div>
             <p>
-                @c.sub
+                <span>@c.sub</span>
                 @if (i == 3)
                 {
                     <i class="bi bi-arrow-right"></i>
@@ -117,7 +115,7 @@
                 <h2>Tần suất đặt phòng theo tuần</h2>
                 <p>Số lượt đặt hợp lệ (không tính lịch đã hủy) theo ngày trong tuần</p>
             </div>
-            <select style="width:auto; padding:7px 9px; font-size:10px;" onchange="location.href='/Dashboard/Index?weekOffset=' + this.value">
+            <select aria-label="Chọn tuần" style="width:auto; min-width:140px;" onchange="location.href='/Dashboard/Index?weekOffset=' + this.value">
                 @if (weekOffset == 0)
                 {
                     <option value="0" selected>Tuần này</option>
@@ -130,48 +128,46 @@
                 }
             </select>
         </div>
-        <div style="padding: 0 20px 20px; min-height:200px; display:flex; align-items:center; justify-content:center;">
+        <div class="sb-panel-body" style="padding-top:0; min-height:240px; display:flex; align-items:center; justify-content:center;">
             @if (hasWeeklyData)
             {
-                <canvas id="usageChart" height="180"></canvas>
+                <div style="width:100%; height:220px;"><canvas id="usageChart"></canvas></div>
             }
             else
             {
-                <span style="font-size:11px; color:#8b98aa;">Chưa có lượt đặt phòng nào trong tuần được chọn.</span>
+                <span class="sb-muted">Chưa có lượt đặt phòng nào trong tuần được chọn.</span>
             }
         </div>
     </section>
 
-    <section class="sb-panel" style="padding-bottom:20px;">
+    <section class="sb-panel">
         <div class="sb-panel-head">
             <div>
                 <h2>Phân bố theo tòa nhà</h2>
                 <p>Số lượt đặt hợp lệ theo từng tòa nhà</p>
             </div>
         </div>
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 20px 20px; min-height:200px;">
+        <div class="sb-panel-body" style="padding-top:0; min-height:240px; display:flex; align-items:center; justify-content:center;">
             @if (hasBuildingData)
             {
-                <canvas id="buildingChart" width="200" height="200"></canvas>
+                <div style="width:100%; max-width:250px;"><canvas id="buildingChart"></canvas></div>
             }
             else
             {
-                <span style="font-size:11px; color:#8b98aa;">Chưa có dữ liệu đặt phòng theo tòa nhà.</span>
+                <span class="sb-muted">Chưa có dữ liệu đặt phòng theo tòa nhà.</span>
             }
         </div>
     </section>
 </div>
 
 <!-- ============ BẢNG YÊU CẦU MỚI ============ -->
-<section class="sb-panel" style="margin-top:22px;">
+<section class="sb-panel" style="margin-top:28px;">
     <div class="sb-panel-head">
-        <div style="display:flex; align-items:center; gap:11px;">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
             <h2>@(isUser ? "Lịch đặt phòng gần đây của tôi" : "Yêu cầu đặt phòng mới nhất")</h2>
             @if (Model.PendingRequests > 0)
             {
-                <span style="font-size:8px; background:#fff6e6; border:1px solid #ffedce; color:#dca448; padding:3px 6px; border-radius:4px;">
-                    @Model.PendingRequests đang chờ duyệt
-                </span>
+                <span class="sb-badge amber">@Model.PendingRequests đang chờ duyệt</span>
             }
         </div>
         @if (isUser)
@@ -204,9 +200,7 @@
                 @if (Model.RecentBookings.Count == 0)
                 {
                     <tr>
-                        <td colspan="7" style="text-align:center; padding:28px; color:#8b98aa;">
-                            Chưa có dữ liệu yêu cầu đặt phòng.
-                        </td>
+                        <td colspan="7" class="sb-empty-cell">Chưa có dữ liệu yêu cầu đặt phòng.</td>
                     </tr>
                 }
                 else
@@ -215,21 +209,21 @@
                     {
                         var st = StatusInfo(r.TrangThai);
                         var initials = string.Join("", r.TenND.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(x => x[0]));
-                        var detailUrl = isUser ? "/MyBookings/Index" : $"/Requests/Detail/{r.MaLich}";
+                        var detailUrl = isUser ? $"/MyBookings/Detail/{r.MaLich}" : $"/Requests/Detail/{r.MaLich}";
                         <tr>
                             <td><a href="@detailUrl" class="sb-text-link">#@r.MaLich</a></td>
                             <td>
-                                <div style="display:flex; align-items:center; gap:9px;">
-                                    <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@initials</span>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <span class="sb-avatar" style="width:34px; height:34px; font-size:12px;">@initials</span>
                                     <div>
                                         <strong>@r.TenND</strong>
                                         <small>@RoleLabel(r.VaiTro)</small>
                                     </div>
                                 </div>
                             </td>
-                            <td><span style="background:#f2f5fa; border:1px solid #e9edf3; color:#65748c; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.KyHieuPhong</span></td>
+                            <td><span class="sb-code-pill">@r.KyHieuPhong</span></td>
                             <td>@r.ThoiGianBatDau.ToString("dd/MM/yyyy")</td>
-                            <td style="color:#9aa4b3;">@r.ThoiGianBatDau.ToString("HH:mm") – @r.ThoiGianKetThuc.ToString("HH:mm")</td>
+                            <td>@r.ThoiGianBatDau.ToString("HH:mm") – @r.ThoiGianKetThuc.ToString("HH:mm")</td>
                             <td><span class="sb-badge @st.badge">@st.label</span></td>
                             <td style="text-align:right;"><a href="@detailUrl" class="sb-text-link">Chi tiết ↗</a></td>
                         </tr>
@@ -239,24 +233,6 @@
         </table>
     </div>
 </section>
-
-@section Styles {
-    <style>
-        .sb-panel-head {
-            padding: 20px 21px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-        }
-        .sb-panel-head h2 { margin: 0; }
-        .sb-panel-head p { font-size: 10px; color: #96a0b1; margin: 6px 0 0; }
-        .sb-charts { display: grid; grid-template-columns: 1.7fr 1fr; gap: 22px; }
-        @@media (max-width: 1024px) {
-            .sb-charts { grid-template-columns: 1fr; }
-        }
-    </style>
-}
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -271,16 +247,16 @@
                 data: {
                     labels: weeklyData.map(x => x.Label),
                     datasets: [
-                        { label: 'Tuần chọn', data: weeklyData.map(x => x.CurrentWeekCount), backgroundColor: '#5183ed', borderRadius: 4, barPercentage: 0.5 },
-                        { label: 'Tuần trước đó', data: weeklyData.map(x => x.PreviousWeekCount), backgroundColor: '#dfe9fd', borderRadius: 4, barPercentage: 0.5 }
+                        { label: 'Tuần chọn', data: weeklyData.map(x => x.CurrentWeekCount), backgroundColor: '#2563EB', borderRadius: 5, barPercentage: 0.55 },
+                        { label: 'Tuần trước đó', data: weeklyData.map(x => x.PreviousWeekCount), backgroundColor: '#DBEAFE', borderRadius: 5, barPercentage: 0.55 }
                     ]
                 },
                 options: {
                     responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { display: true, position: 'bottom', labels: { font: { size: 10 } } } },
+                    plugins: { legend: { display: true, position: 'bottom', labels: { font: { size: 12 } } } },
                     scales: {
-                        y: { beginAtZero: true, ticks: { precision: 0, font: { size: 9 } }, grid: { color: '#f0f3f7' } },
-                        x: { ticks: { font: { size: 9 } }, grid: { display: false } }
+                        y: { beginAtZero: true, ticks: { precision: 0, font: { size: 12 } }, grid: { color: '#F1F5F9' } },
+                        x: { ticks: { font: { size: 12 } }, grid: { display: false } }
                     }
                 }
             });
@@ -294,13 +270,13 @@
                     labels: buildingData.map(x => x.TenToa),
                     datasets: [{
                         data: buildingData.map(x => x.BookingCount),
-                        backgroundColor: ['#5183ed', '#9d8ce9', '#bed3fa', '#34d399', '#fbbf24'],
+                        backgroundColor: ['#2563EB', '#7C3AED', '#93C5FD', '#16A34A', '#D97706'],
                         borderWidth: 0
                     }]
                 },
                 options: {
-                    cutout: '70%',
-                    plugins: { legend: { display: true, position: 'bottom', labels: { font: { size: 10 } } } }
+                    cutout: '68%',
+                    plugins: { legend: { display: true, position: 'bottom', labels: { font: { size: 12 } } } }
                 }
             });
         }

@@ -1,0 +1,136 @@
+@using System.Text.Json
+@model List<SpaceBook.Web.Models.ThietBiDto>
+@{
+    ViewData["Title"] = "Quản lý thiết bị";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Quản lý thiết bị</h1>
+        <p>Quản lý danh sách thiết bị được sử dụng trong các phòng học.</p>
+    </div>
+    <div class="sb-heading-actions">
+        <button type="button" class="btn-sb primary" onclick="openCreateModal()">
+            <i class="bi bi-plus-lg"></i> Thêm thiết bị
+        </button>
+    </div>
+</div>
+
+<section class="sb-panel">
+    @await Html.PartialAsync("_EntitiesSearchToolbar", ("Equipment", "Tìm theo ký hiệu hoặc tên thiết bị..."))
+
+    <div class="sb-table-scroll">
+        <table class="sb-table">
+            <thead>
+                <tr>
+                    <th>Ký hiệu</th>
+                    <th>Tên thiết bị</th>
+                    <th>Mô tả</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="sb-empty-cell">Không có thiết bị nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><span class="sb-code-pill">@item.KyHieu</span></td>
+                            <td><strong>@item.TenTB</strong></td>
+                            <td style="white-space:normal; max-width:340px;">@(string.IsNullOrWhiteSpace(item.MoTa) ? "—" : item.MoTa)</td>
+                            <td>
+                                <span class="sb-badge @(item.TrangThai == "HoatDong" ? "green" : "amber")">
+                                    @(item.TrangThai == "HoatDong" ? "Hoạt động" : "Tạm ngưng")
+                                </span>
+                            </td>
+                            <td style="text-align:right;">
+                                <div class="sb-table-actions" style="justify-content:flex-end;">
+                                    <button type="button" class="btn-sb sm"
+                                            onclick="openEditModal(@item.MaTB, @Html.Raw(JsonSerializer.Serialize(item.KyHieu)), @Html.Raw(JsonSerializer.Serialize(item.TenTB)), @Html.Raw(JsonSerializer.Serialize(item.MoTa ?? "")), @Html.Raw(JsonSerializer.Serialize(item.TrangThai)))">
+                                        Sửa
+                                    </button>
+                                    <form method="post" asp-controller="Entities" asp-action="Delete" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="type" value="equipment" />
+                                        <input type="hidden" name="id" value="@item.MaTB" />
+                                        <button type="submit" class="btn-sb danger sm" onclick="return confirm('Bạn có chắc muốn xóa thiết bị @item.TenTB?')">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Modal Thêm / Sửa Thiết bị -->
+<div class="sb-modal-overlay" id="equipmentModal" hidden onclick="if(event.target.id==='equipmentModal')closeModal()">
+    <div class="sb-modal" onclick="event.stopPropagation()">
+        <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
+        <h2 id="modalTitle">Thêm thiết bị mới</h2>
+        <p>Nhập thông tin ký hiệu, tên thiết bị và mô tả sử dụng.</p>
+
+        <form method="post" id="equipmentForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="type" value="equipment" />
+            <input type="hidden" name="id" id="itemId" value="" />
+
+            <div class="sb-form-grid">
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="eqCode" required maxlength="30" /></label>
+                <label class="sb-field"><span>Tên thiết bị *</span><input name="TenTB" id="eqName" required maxlength="150" /></label>
+            </div>
+            <label class="sb-field" style="margin-top:18px;"><span>Mô tả</span><textarea name="MoTa" id="eqDesc" maxlength="500"></textarea></label>
+            <label class="sb-field">
+                <span>Trạng thái</span>
+                <select name="TrangThai" id="eqStatus">
+                    <option value="HoatDong">Hoạt động</option>
+                    <option value="TamNgung">Tạm ngưng</option>
+                </select>
+            </label>
+
+            <div class="sb-form-actions">
+                <button type="button" class="btn-sb" onclick="closeModal()">Hủy</button>
+                <button type="submit" class="btn-sb primary">Lưu thông tin</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = "Thêm thiết bị mới";
+            document.getElementById('equipmentForm').action = "/Entities/Create";
+            document.getElementById('itemId').value = "";
+            document.getElementById('eqCode').value = "";
+            document.getElementById('eqName').value = "";
+            document.getElementById('eqDesc').value = "";
+            document.getElementById('eqStatus').value = "HoatDong";
+            document.getElementById('equipmentModal').hidden = false;
+        }
+
+        function openEditModal(id, code, name, desc, status) {
+            document.getElementById('modalTitle').innerText = "Chỉnh sửa thiết bị";
+            document.getElementById('equipmentForm').action = "/Entities/Edit";
+            document.getElementById('itemId').value = id;
+            document.getElementById('eqCode').value = code || "";
+            document.getElementById('eqName').value = name || "";
+            document.getElementById('eqDesc').value = desc || "";
+            document.getElementById('eqStatus').value = status || "HoatDong";
+            document.getElementById('equipmentModal').hidden = false;
+        }
+
+        function closeModal() {
+            document.getElementById('equipmentModal').hidden = true;
+        }
+    </script>
+}

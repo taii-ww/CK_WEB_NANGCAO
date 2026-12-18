@@ -1,42 +1,119 @@
-﻿@model MyBookingsViewModel
+@model MyBookingsViewModel
 @{
     ViewData["Title"] = Model.IsHistory ? "Lịch sử đặt phòng" : "Lịch đặt phòng của tôi";
     var action = Model.IsHistory ? "History" : "Index";
     var statuses = new[] { ("", "Tất cả"), ("ChoDuyet", "Chờ duyệt"), ("DaDuyet", "Đã duyệt"), ("TuChoi", "Từ chối"), ("Huy", "Đã hủy"), ("HoanThanh", "Hoàn thành") };
+
+    string BadgeFor(string status) => status switch
+    {
+        "ChoDuyet" => "amber",
+        "DaDuyet" or "HoanThanh" => "green",
+        "TuChoi" => "red",
+        _ => "gray"
+    };
 }
-<div class="sb-page-heading"><div><h1>@ViewData["Title"]</h1><p>Theo dõi các yêu cầu đặt phòng của bạn.</p></div></div>
-@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
-@if (Model.Error != null) { <div class="alert alert-danger">@Model.Error</div> }
+
+<div class="sb-page-heading">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>Theo dõi trạng thái các yêu cầu và lịch sử đặt phòng của bạn.</p>
+    </div>
+    <div class="sb-heading-actions">
+        <a asp-controller="Search" asp-action="Index" class="btn-sb primary"><i class="bi bi-plus-lg"></i> Đặt phòng mới</a>
+    </div>
+</div>
+
+@if (Model.Error != null)
+{
+    <div class="sb-alert danger" role="alert">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span>@Model.Error</span>
+    </div>
+}
+
 <section class="sb-panel">
-    <div style="display:flex; gap:20px; padding:20px; overflow-x:auto;">
+    <div class="sb-tabs">
         @foreach (var item in statuses)
         {
-            <a asp-action="@action" asp-route-search="@Model.Search" asp-route-building="@Model.Building" asp-route-status="@item.Item1" class="sb-text-link" aria-current="@(Model.Status == item.Item1 || (string.IsNullOrEmpty(Model.Status) && item.Item1 == "") ? "page" : null)">@item.Item2</a>
+            var isActive = Model.Status == item.Item1 || (string.IsNullOrEmpty(Model.Status) && item.Item1 == "");
+            <a asp-action="@action"
+               asp-route-search="@Model.Search"
+               asp-route-building="@Model.Building"
+               asp-route-status="@item.Item1"
+               class="sb-tab @(isActive ? "active" : "")"
+               aria-current="@(isActive ? "page" : null)">@item.Item2</a>
         }
     </div>
-    <form asp-action="@action" method="get" style="display:flex; flex-wrap:wrap; gap:12px; padding:20px;">
-        <input name="search" value="@Model.Search" placeholder="Tìm mã, tên phòng" />
-        <select name="building" aria-label="Tòa nhà"><option value="">Tất cả tòa nhà</option>@foreach (var building in Model.Buildings) { <option value="@building" selected="@(building == Model.Building)">@building</option> }</select>
-        <select name="status" aria-label="Trạng thái">@foreach (var item in statuses) { <option value="@item.Item1" selected="@(item.Item1 == (Model.Status ?? ""))">@item.Item2</option> }</select>
-        <button class="btn-sb" type="submit">Lọc</button>
+
+    <form asp-action="@action" method="get" class="sb-toolbar">
+        <div class="sb-search-box">
+            <i class="bi bi-search"></i>
+            <input name="search" value="@Model.Search" placeholder="Tìm mã yêu cầu, tên phòng..." />
+        </div>
+        <select name="building" aria-label="Tòa nhà" style="width:auto; min-width:170px;">
+            <option value="">Tất cả tòa nhà</option>
+            @foreach (var building in Model.Buildings)
+            {
+                <option value="@building" selected="@(building == Model.Building)">@building</option>
+            }
+        </select>
+        <select name="status" aria-label="Trạng thái" style="width:auto; min-width:170px;">
+            @foreach (var item in statuses)
+            {
+                <option value="@item.Item1" selected="@(item.Item1 == (Model.Status ?? ""))">@item.Item2</option>
+            }
+        </select>
+        <button class="btn-sb primary" type="submit"><i class="bi bi-filter"></i> Lọc</button>
     </form>
-    <div class="sb-table-scroll"><table class="sb-table">
-        <thead><tr><th>Mã yêu cầu</th><th>Phòng</th><th>Tòa nhà</th><th>Thời gian</th><th>Mục đích</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-        <tbody>
-        @foreach (var b in Model.Bookings)
-        {
-            <tr><td>#@b.MaLich</td><td>@b.TenPhong</td><td>@b.TenToa</td><td>@b.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm") – @b.ThoiGianKetThuc.ToString("dd/MM/yyyy HH:mm")</td><td>@b.MucDich</td><td>@b.TenTrangThai</td><td><a asp-action="Detail" asp-route-id="@b.MaLich" class="sb-text-link">Chi tiết</a></td></tr>
-        }
-        @if (!Model.Bookings.Any() && Model.Error == null) { <tr><td colspan="7">Không có lịch đặt phù hợp.</td></tr> }
-        </tbody>
-    </table></div>
+
+    <div class="sb-table-scroll">
+        <table class="sb-table">
+            <thead>
+                <tr>
+                    <th>Mã yêu cầu</th>
+                    <th>Phòng</th>
+                    <th>Tòa nhà</th>
+                    <th>Thời gian</th>
+                    <th>Mục đích</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.Bookings)
+                {
+                    <tr>
+                        <td><a asp-action="Detail" asp-route-id="@b.MaLich" class="sb-text-link">#@b.MaLich</a></td>
+                        <td><strong>@b.TenPhong</strong></td>
+                        <td>@b.TenToa</td>
+                        <td>@b.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm") – @b.ThoiGianKetThuc.ToString("HH:mm")</td>
+                        <td style="max-width:260px; white-space:normal;">@b.MucDich</td>
+                        <td><span class="sb-badge @BadgeFor(b.TrangThai)">@b.TenTrangThai</span></td>
+                        <td style="text-align:right;"><a asp-action="Detail" asp-route-id="@b.MaLich" class="sb-text-link">Chi tiết ↗</a></td>
+                    </tr>
+                }
+                @if (!Model.Bookings.Any() && Model.Error == null)
+                {
+                    <tr><td colspan="7" class="sb-empty-cell">Không có lịch đặt phù hợp.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
     @if (Model.Error == null)
     {
-        <div style="display:flex; gap:16px; padding:20px; align-items:center;">
-            <span>@Model.Total yêu cầu — trang @Model.Page / @Model.TotalPages</span>
-            @if (Model.Page > 1) { <a asp-action="@action" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search" asp-route-building="@Model.Building" asp-route-status="@Model.Status">Trước</a> }
-            @if (Model.Page < Model.TotalPages) { <a asp-action="@action" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search" asp-route-building="@Model.Building" asp-route-status="@Model.Status">Sau</a> }
+        <div class="sb-pagination">
+            <span>@Model.Total yêu cầu — Trang @Model.Page / @Model.TotalPages</span>
+            <div class="sb-pagination-pages">
+                @if (Model.Page > 1)
+                {
+                    <a class="sb-page-btn" asp-action="@action" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search" asp-route-building="@Model.Building" asp-route-status="@Model.Status">‹ Trước</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="sb-page-btn" asp-action="@action" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search" asp-route-building="@Model.Building" asp-route-status="@Model.Status">Sau ›</a>
+                }
+            </div>
         </div>
     }
 </section>

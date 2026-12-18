@@ -12,37 +12,40 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <style>
-        .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+        .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; background: var(--sb-surface); }
         .auth-visual {
-            background: linear-gradient(145deg, #1e3a8a, #2563eb 60%, #3b82f6);
-            color: #fff; padding: 50px 60px;
+            background: linear-gradient(145deg, #1E3A8A, #2563EB 60%, #3B82F6);
+            color: #fff; padding: 56px 64px;
             display: flex; flex-direction: column; justify-content: space-between;
             position: relative; overflow: hidden;
         }
         .auth-visual::after {
             content: ""; position: absolute; inset: auto -80px -80px auto;
-            width: 320px; height: 320px; border-radius: 50%; background: #ffffff10;
+            width: 340px; height: 340px; border-radius: 50%; background: rgba(255,255,255,0.08);
         }
-        .auth-visual h1 { font-size: 38px; line-height: 1.25; margin: 14px 0 20px; letter-spacing: -1px; color: #fff; }
-        .auth-visual p { font-size: 13px; line-height: 1.9; color: #ffffffcc; }
-        .auth-visual .sb-eyebrow { color: #ffffffaa; }
-        .auth-visual > small { color: #ffffff88; font-size: 10px; }
-        .auth-brand { display: flex; align-items: center; font-size: 26px; font-weight: 750; letter-spacing: -1.2px; gap: 9px; color: #fff; }
-        .auth-brand .sb-brand-icon { font-size: 18px; }
-        .auth-brand .sb-brand-period { color: #93c5fd; margin-left: -9px; }
-        .auth-form { display: flex; align-items: center; justify-content: center; padding: 40px; }
-        .auth-inner { width: 100%; max-width: 400px; }
-        .auth-inner h1 { font-size: 26px; margin: 6px 0 10px; }
-        .auth-inner > p { font-size: 12px; color: var(--sb-text-muted); margin-bottom: 26px; }
-        .auth-switch { text-align: center; font-size: 11px; color: var(--sb-text-muted); margin-top: 20px; }
-        .auth-switch a { color: #4779dc; font-weight: 500; }
+        .auth-visual h1 { font-size: 38px; line-height: 1.25; margin: 14px 0 20px; letter-spacing: -0.03em; color: #fff; }
+        .auth-visual p { font-size: 15px; line-height: 1.75; color: rgba(255,255,255,0.85); }
+        .auth-visual .sb-eyebrow { color: rgba(255,255,255,0.75); }
+        .auth-visual > small { color: rgba(255,255,255,0.68); font-size: 12.5px; }
+        .auth-brand { display: flex; align-items: center; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; gap: 10px; color: #fff; }
+        .auth-brand .sb-brand-period { color: #93C5FD; margin-left: -8px; }
+        .auth-form { display: flex; align-items: center; justify-content: center; padding: 48px 32px; background: var(--sb-bg); }
+        .auth-inner {
+            width: 100%; max-width: 440px; background: var(--sb-surface);
+            border: 1px solid var(--sb-border); border-radius: 16px; padding: 36px; box-shadow: var(--sb-shadow-sm);
+        }
+        .auth-inner h1 { font-size: 28px; margin: 6px 0 8px; }
+        .auth-inner > p { font-size: 14px; color: var(--sb-text-muted); margin: 0 0 26px; }
+        .auth-switch { text-align: center; font-size: 14px; color: var(--sb-text-muted); margin: 22px 0 0; }
+        .auth-switch a { color: var(--sb-blue); font-weight: 600; }
         .auth-error {
-            background: #fff2f2; border: 1px solid #f8dddd; color: #d66b6b;
-            border-radius: 7px; padding: 10px 12px; font-size: 11px; margin-bottom: 16px;
+            background: var(--sb-danger-bg); border: 1px solid var(--sb-danger-border); color: var(--sb-danger);
+            border-radius: 8px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 18px;
         }
         @@media (max-width: 900px) {
             .auth-page { grid-template-columns: 1fr; }
             .auth-visual { display: none; }
+            .auth-inner { padding: 28px 22px; }
         }
     </style>
 </head>
@@ -61,7 +64,7 @@
                 Quản lý và đặt phòng học dễ dàng hơn bao giờ hết.
             </p>
         </div>
-        <small>© 2024 SpaceBook. Hệ thống quản lý phòng học đại học.</small>
+        <small>© 2026 SpaceBook. Hệ thống quản lý phòng học đại học.</small>
     </div>
 
     <div class="auth-form">
@@ -72,16 +75,16 @@
 
             @if (ViewBag.Error != null)
             {
-                <div class="auth-error">@ViewBag.Error</div>
+                <div class="auth-error" role="alert">@ViewBag.Error</div>
             }
 
             <form method="post" asp-controller="Auth" asp-action="Register">
                 <label class="sb-field">
-                    <span>Họ và tên</span>
+                    <span>Họ và tên *</span>
                     <input name="fullName" type="text" required maxlength="150" value="@ViewBag.FullName" placeholder="Nguyễn Văn A" />
                 </label>
                 <label class="sb-field">
-                    <span>Email</span>
+                    <span>Email *</span>
                     <input name="email" type="email" required value="@ViewBag.Email" placeholder="email@university.edu.vn" />
                 </label>
                 <label class="sb-field">
@@ -89,11 +92,11 @@
                     <input name="mssv" type="text" maxlength="50" value="@ViewBag.MSSV" placeholder="SV2021001" />
                 </label>
                 <label class="sb-field">
-                    <span>Mật khẩu</span>
+                    <span>Mật khẩu *</span>
                     <input name="password" type="password" minlength="6" required placeholder="Ít nhất 6 ký tự" />
                 </label>
 
-                <button type="submit" class="btn-sb primary full" style="margin-top: 20px;">
+                <button type="submit" class="btn-sb primary full" style="margin-top: 8px;">
                     Đăng ký <i class="bi bi-person-plus"></i>
                 </button>
             </form>

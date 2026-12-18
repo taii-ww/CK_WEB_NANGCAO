@@ -1,4 +1,4 @@
-﻿@model SpaceBook.Web.Models.CalendarViewModel
+@model SpaceBook.Web.Models.CalendarViewModel
 @{
     ViewData["Title"] = "Lịch sử dụng phòng";
 }
@@ -6,21 +6,21 @@
 <div class="sb-page-heading">
     <div>
         <h1>Lịch sử dụng phòng</h1>
-        <p>Theo dõi lịch đặt và tình trạng sử dụng các phòng học.</p>
+        <p>Theo dõi lịch đặt và tình trạng sử dụng các phòng học theo ngày, tuần, tháng.</p>
     </div>
 </div>
 
-<section class="sb-panel" style="padding: 0;">
+<section class="sb-panel">
     <!-- Toolbar -->
-    <div style="display:flex; align-items:center; gap:14px; padding:18px 20px; border-bottom:1px solid #edf0f5; flex-wrap:wrap;">
-        <div style="display:flex; gap:4px;" id="calendar-buttons">
-            <button class="btn-sb" id="btn-prev">‹</button>
-            <button class="btn-sb" id="btn-today">Hôm nay</button>
-            <button class="btn-sb" id="btn-next">›</button>
+    <div class="sb-toolbar">
+        <div style="display:flex; gap:6px;" id="calendar-buttons">
+            <button type="button" class="btn-sb sm" id="btn-prev" aria-label="Kỳ trước">‹</button>
+            <button type="button" class="btn-sb sm" id="btn-today">Hôm nay</button>
+            <button type="button" class="btn-sb sm" id="btn-next" aria-label="Kỳ sau">›</button>
         </div>
-        <h2 style="margin:0; font-size:14px; flex:1;" id="calendar-title"></h2>
+        <h2 style="flex:1; min-width:160px;" id="calendar-title"></h2>
 
-        <select id="calendar-building" aria-label="Lọc theo tòa nhà" style="width:auto; font-size:10px; padding:7px 9px;">
+        <select id="calendar-building" aria-label="Lọc theo tòa nhà" style="width:auto; min-width:180px;">
             <option value="">Tất cả tòa nhà</option>
             @foreach (var toa in Model.ToaNha)
             {
@@ -28,59 +28,58 @@
             }
         </select>
 
-        <div style="display:flex; background:#f2f5fa; border-radius:6px; padding:3px;">
-            <button class="btn-sb" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('dayGridDay', this)">Ngày</button>
-            <button class="btn-sb" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('timeGridWeek', this)">Tuần</button>
-            <button class="btn-sb primary" style="border:0; padding:6px 12px; font-size:10px; box-shadow:none;" onclick="changeView('dayGridMonth', this)">Tháng</button>
+        <div style="display:flex; background:var(--sb-surface-muted); border:1px solid var(--sb-border); border-radius:8px; padding:4px; gap:4px;">
+            <button type="button" class="btn-sb sm" style="border:0;" onclick="changeView('dayGridDay', this)">Ngày</button>
+            <button type="button" class="btn-sb sm" style="border:0;" onclick="changeView('timeGridWeek', this)">Tuần</button>
+            <button type="button" class="btn-sb sm primary" style="border:0;" onclick="changeView('dayGridMonth', this)">Tháng</button>
         </div>
     </div>
 
     @if (Model.Error != null)
     {
-        <div class="alert alert-warning" role="alert">@Model.Error</div>
+        <div class="sb-alert danger" style="margin:20px 24px 0;" role="alert">@Model.Error</div>
     }
-    <div id="calendar-error" class="alert alert-danger" role="alert" hidden></div>
-    <div style="padding: 20px;">
+    <div id="calendar-error" class="sb-alert danger" style="margin:20px 24px 0;" role="alert" hidden></div>
+
+    <div class="sb-panel-body">
         <div id="calendar"></div>
     </div>
 </section>
 
 @section Styles {
     <style>
-        /* Custom lại màu sắc FullCalendar cho giống Figma */
         .fc-theme-standard td, .fc-theme-standard th {
-            border-color: #edf0f5;
+            border-color: var(--sb-border);
         }
 
         .fc-col-header-cell {
-            background: #fafbfd;
-            padding: 8px 0;
+            background: var(--sb-surface-muted);
+            padding: 10px 0;
         }
 
         .fc-col-header-cell-cushion {
-            font-size: 11px;
-            color: #8a96a8;
-            font-weight: 500;
+            font-size: 13px;
+            color: var(--sb-text-muted);
+            font-weight: 600;
             text-decoration: none;
         }
 
         .fc-daygrid-day-number {
-            font-size: 12px;
-            color: #4a5971;
+            font-size: 13.5px;
+            color: var(--sb-text-secondary);
             font-weight: 600;
             text-decoration: none;
             padding: 8px;
         }
 
         .fc-day-today {
-            background: #f8fafc !important;
+            background: var(--sb-blue-soft) !important;
         }
 
-        /* Style cho các Event (Thẻ đặt phòng) */
         .fc-event {
-            border-radius: 5px;
-            padding: 4px 6px;
-            font-size: 10px;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12.5px;
             cursor: pointer;
             border: none;
         }
@@ -90,41 +89,38 @@
         }
 
         .fc-event-time {
-            font-size: 9px;
-            opacity: 0.8;
+            font-size: 12px;
+            opacity: 0.85;
         }
 
-        /* Màu trạng thái */
         .ev-approved {
-            background-color: #edf3ff;
-            color: #3b6bc7;
-            border-left: 3px solid #4c7de8 !important;
+            background-color: var(--sb-blue-soft);
+            color: var(--sb-blue-dark);
+            border-left: 3px solid var(--sb-blue) !important;
         }
 
         .ev-pending {
-            background-color: #fff8ea;
-            color: #b6812a;
-            border-left: 3px solid #e9a23b !important;
+            background-color: var(--sb-warning-bg);
+            color: var(--sb-warning);
+            border-left: 3px solid var(--sb-warning) !important;
         }
 
         .ev-rejected {
-            background-color: #fff2f2;
-            color: #d66b6b;
-            border-left: 3px solid #dc4c4c !important;
+            background-color: var(--sb-danger-bg);
+            color: var(--sb-danger);
+            border-left: 3px solid var(--sb-danger) !important;
         }
     </style>
 }
 
 @section Scripts {
-    <!-- Nhúng FullCalendar qua CDN -->
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
-
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             var calendarEl = document.getElementById('calendar');
-
             var error = document.getElementById('calendar-error');
             var building = document.getElementById('calendar-building');
+
             var calendar = new FullCalendar.Calendar(calendarEl, {
                 initialView: 'dayGridMonth',
                 locale: 'vi',
@@ -143,18 +139,16 @@
                     document.getElementById('calendar-title').innerText = info.view.title;
                 }
             });
-            building.addEventListener('change', function () { calendar.refetchEvents(); });
 
+            building.addEventListener('change', function () { calendar.refetchEvents(); });
             calendar.render();
 
-            // Xử lý nút chuyển đổi tháng/tuần/ngày
             window.changeView = function (viewName, button) {
                 calendar.changeView(viewName);
                 button.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
                 button.classList.add('primary');
             };
 
-            // Xử lý nút điều hướng
             document.getElementById('btn-prev').addEventListener('click', function () {
                 calendar.prev();
                 updateTitle();
