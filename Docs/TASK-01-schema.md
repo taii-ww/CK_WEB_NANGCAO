@@ -4,7 +4,14 @@ Schema hiện tại đã được triển khai trên SQL Server local; việc c�
 
 ## Chạy
 
-Dùng SQL Server và SSMS hoặc `sqlcmd`, chạy `TASK-01-schema.sql` theo thứ tự, sau đó chạy `TASK-01-seed.sql`. Tài khoản kết nối cần quyền tạo database và tạo đối tượng. Schema chỉ dành cho CSDL chưa có bất kỳ bảng mục tiêu nào: chạy lại sẽ báo lỗi, không phải migration. Seed tuần tự có thể chạy lại: chỉ thêm bản ghi thiếu theo khóa nghiệp vụ, không sửa bản ghi có sẵn; không bảo đảm an toàn khi chạy đồng thời. Các lệnh không xóa dữ liệu. Không chạy trên CSDL sản xuất mà chưa rà soát và sao lưu.
+Dùng SQL Server và SSMS hoặc `sqlcmd`, chạy `TASK-01-schema.sql` theo thứ tự, sau đó chạy `TASK-01-seed.sql`. Hai file SQL được lưu UTF-8 có BOM; khi dùng `sqlcmd` cần chỉ rõ input code page UTF-8 để giữ nguyên tiếng Việt:
+
+```bash
+sqlcmd -S localhost -E -C -f 65001 -i Docs/TASK-01-schema.sql
+sqlcmd -S localhost -E -C -f 65001 -i Docs/TASK-01-seed.sql
+```
+
+Trong SSMS, mở file với encoding `UTF-8 with BOM` (hoặc chọn đúng mã hóa UTF-8) trước khi Execute. Tài khoản kết nối cần quyền tạo database và tạo đối tượng. Schema chỉ dành cho CSDL chưa có bất kỳ bảng mục tiêu nào: chạy lại sẽ báo lỗi, không phải migration. Seed tuần tự có thể chạy lại: chỉ thêm bản ghi thiếu theo khóa nghiệp vụ, không sửa bản ghi có sẵn; không bảo đảm an toàn khi chạy đồng thời. Các lệnh không xóa dữ liệu. Không chạy trên CSDL sản xuất mà chưa rà soát và sao lưu.
 
 ## Schema và giả định
 

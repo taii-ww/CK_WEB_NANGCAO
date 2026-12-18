@@ -100,3 +100,4 @@ wwwroot/lib/       # (Chỉ bỏ comment nếu bạn cài LibMan và không mu�
 .DS_Store
 Thumbs.db
 desktop.ini
+SpaceBook.API/MLModels/

@@ -1,4 +1,4 @@
--- SQL Server; chạy bằng SSMS/sqlcmd. Không thay đổi schema đã tồn tại.
+﻿-- SQL Server; chạy bằng SSMS/sqlcmd. Không thay đổi schema đã tồn tại.
 IF DB_ID(N'dbQUANLYPHONG') IS NULL
     CREATE DATABASE dbQUANLYPHONG;
 GO

@@ -1,4 +1,4 @@
--- Chỉ chèn dữ liệu còn thiếu; không cập nhật/xóa dữ liệu hiện có.
+﻿-- Chỉ chèn dữ liệu còn thiếu; không cập nhật/xóa dữ liệu hiện có.
 USE dbQUANLYPHONG;
 GO
 SET XACT_ABORT ON;
@@ -55,6 +55,15 @@ FROM (VALUES
  (N'Sinh viên demo',N'sv@demo.local','SV',N'SV01')
 ) v(TenND,Email,VaiTro,MaDinhDanh)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.tbNGUOIDUNG n WHERE n.Email=v.Email);
+
+-- Tài khoản Admin bổ sung cho môi trường demo.
+IF NOT EXISTS (SELECT 1 FROM dbo.tbNGUOIDUNG WHERE Email=N'admin2@spacebook.local')
+BEGIN
+    INSERT dbo.tbNGUOIDUNG(TenND,Email,MatKhauHash,VaiTro,MaDinhDanh)
+    VALUES (N'Quản trị viên 2',N'admin2@spacebook.local',
+            '$2a$11$gnpLqPbp/26z/71TVziuCexqngsedLzCnTdyhoor.u.nwzJ6bMt5S',
+            'Admin',N'ADMIN02');
+END;
 
 -- Mã mục đích là nhãn duy nhất của dữ liệu mẫu để seed chạy lại không nhân đôi.
 INSERT dbo.tbLICHDAT(MaPhong,MaND,ThoiGianBatDau,ThoiGianKetThuc,SoNguoi,MucDich,TrangThai)
