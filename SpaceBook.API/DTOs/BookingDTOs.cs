@@ -31,7 +31,9 @@ public class LichDatResponseDto
     public int MaLich { get; set; }
     public int MaPhong { get; set; }
     public string KyHieuPhong { get; set; } = null!;
+    public string KyHieu { get; set; } = null!;
     public string TenPhong { get; set; } = null!;
+    public string TenToa { get; set; } = null!;
     public int MaND { get; set; }
     public DateTime ThoiGianBatDau { get; set; }
     public DateTime ThoiGianKetThuc { get; set; }
@@ -40,4 +42,23 @@ public class LichDatResponseDto
     public string? GhiChu { get; set; }
     public string TrangThai { get; set; } = null!;
     public DateTime NgayTao { get; set; }
+}
+
+public class LichDatPageDto
+{
+    public List<LichDatResponseDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+}
+
+public class LichDatCalendarDto
+{
+    public int MaLich { get; set; }
+    public int MaPhong { get; set; }
+    public string KyHieu { get; set; } = null!;
+    public string TenPhong { get; set; } = null!;
+    public DateTime ThoiGianBatDau { get; set; }
+    public DateTime ThoiGianKetThuc { get; set; }
+    public string TrangThai { get; set; } = null!;
 }

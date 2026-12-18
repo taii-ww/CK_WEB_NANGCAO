@@ -130,4 +130,129 @@ public class LichDatController : ControllerBase
 
         return Conflict(new { message = "Phòng vừa được người khác đặt trong cùng thời điểm. Vui lòng thử lại." });
     }
+
+    [HttpGet("mine")]
+    public async Task<IActionResult> GetMine([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        var maNd = GetCurrentUserId();
+        if (!maNd.HasValue) return Unauthorized(new { message = "Không xác định được tài khoản." });
+
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = MyBookingsQuery(maNd.Value);
+        var totalCount = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(l => l.ThoiGianBatDau)
+            .ThenByDescending(l => l.MaLich)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(l => ToResponse(l))
+            .ToListAsync();
+
+        return Ok(new LichDatPageDto { Items = items, TotalCount = totalCount, Page = page, PageSize = pageSize });
+    }
+
+    [HttpGet("mine/{id:int}")]
+    public async Task<IActionResult> GetMineById(int id)
+    {
+        var maNd = GetCurrentUserId();
+        if (!maNd.HasValue) return Unauthorized(new { message = "Không xác định được tài khoản." });
+        var item = await MyBookingsQuery(maNd.Value).FirstOrDefaultAsync(l => l.MaLich == id);
+        return item == null
+            ? NotFound(new { message = "Không tìm thấy lịch đặt của tài khoản hiện tại." })
+            : Ok(ToResponse(item));
+    }
+
+    [HttpPut("{id:int}/cancel")]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var maNd = GetCurrentUserId();
+        if (!maNd.HasValue) return Unauthorized(new { message = "Không xác định được tài khoản." });
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var lich = await _context.TbLichdats
+            .Include(l => l.MaPhongNavigation)
+            .FirstOrDefaultAsync(l => l.MaLich == id && l.MaNd == maNd.Value);
+        if (lich == null)
+            return NotFound(new { message = "Không tìm thấy lịch đặt của tài khoản hiện tại." });
+        if (lich.TrangThai != "ChoDuyet" && lich.TrangThai != "DaDuyet")
+            return Conflict(new { message = "Chỉ có thể hủy lịch đang chờ duyệt hoặc đã được duyệt." });
+
+        var caiDat = await _context.TbCaidats.AsNoTracking().FirstOrDefaultAsync(c => c.MaCaiDat == 1);
+        var soGioHuyTruoc = caiDat?.SoGioHuyTruoc ?? 2;
+        if (lich.ThoiGianBatDau <= DateTime.Now.AddHours(soGioHuyTruoc))
+            return Conflict(new { message = $"Chỉ được hủy trước ít nhất {soGioHuyTruoc} giờ." });
+
+        var now = DateTime.Now;
+        lich.TrangThai = "Huy";
+        _context.TbThongbaos.Add(new TbThongbao
+        {
+            MaNd = maNd.Value,
+            MaLich = lich.MaLich,
+            NoiDung = $"Lịch đặt phòng {lich.MaPhongNavigation.KyHieu} ngày {lich.ThoiGianBatDau:dd/MM/yyyy HH:mm} đã được hủy.",
+            DaDoc = false,
+            NgayTao = now
+        });
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return Ok(new { message = "Đã hủy lịch đặt thành công." });
+    }
+
+    [HttpGet("calendar")]
+    public async Task<IActionResult> Calendar([FromQuery] DateTime start, [FromQuery] DateTime end, [FromQuery] int? maToa)
+    {
+        var maNd = GetCurrentUserId();
+        if (!maNd.HasValue) return Unauthorized(new { message = "Không xác định được tài khoản." });
+        if (end <= start) return BadRequest(new { message = "Khoảng thời gian không hợp lệ." });
+
+        var query = MyBookingsQuery(maNd.Value)
+            .Where(l => l.ThoiGianBatDau < end && l.ThoiGianKetThuc > start);
+        if (maToa.HasValue && maToa.Value > 0)
+            query = query.Where(l => l.MaPhongNavigation.MaToa == maToa.Value);
+
+        var events = await query
+            .OrderBy(l => l.ThoiGianBatDau)
+            .Select(l => new LichDatCalendarDto
+            {
+                MaLich = l.MaLich,
+                MaPhong = l.MaPhong,
+                KyHieu = l.MaPhongNavigation.KyHieu,
+                TenPhong = l.MaPhongNavigation.TenPhong,
+                ThoiGianBatDau = l.ThoiGianBatDau,
+                ThoiGianKetThuc = l.ThoiGianKetThuc,
+                TrangThai = l.TrangThai
+            })
+            .ToListAsync();
+        return Ok(events);
+    }
+
+    private int? GetCurrentUserId()
+    {
+        var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return int.TryParse(value, out var id) ? id : null;
+    }
+
+    private IQueryable<TbLichdat> MyBookingsQuery(int maNd) => _context.TbLichdats
+        .AsNoTracking()
+        .Include(l => l.MaPhongNavigation)
+            .ThenInclude(p => p.MaToaNavigation)
+        .Where(l => l.MaNd == maNd);
+
+    private static LichDatResponseDto ToResponse(TbLichdat l) => new()
+    {
+        MaLich = l.MaLich,
+        MaPhong = l.MaPhong,
+        KyHieuPhong = l.MaPhongNavigation.KyHieu,
+        KyHieu = l.MaPhongNavigation.KyHieu,
+        TenPhong = l.MaPhongNavigation.TenPhong,
+        TenToa = l.MaPhongNavigation.MaToaNavigation.TenToa,
+        MaND = l.MaNd,
+        ThoiGianBatDau = l.ThoiGianBatDau,
+        ThoiGianKetThuc = l.ThoiGianKetThuc,
+        SoNguoi = l.SoNguoi,
+        MucDich = l.MucDich,
+        GhiChu = l.GhiChu,
+        TrangThai = l.TrangThai,
+        NgayTao = l.NgayTao
+    };
 }

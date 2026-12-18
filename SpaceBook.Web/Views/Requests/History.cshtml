@@ -62,6 +62,7 @@
         </select>
         <input name="ngay" type="date" value="@ngay" style="width:auto;" />
         <button type="submit" class="btn-sb primary"><i class="bi bi-filter"></i> Lọc</button>
+        <a class="btn-sb" href="@Url.Action("ExportHistory", "Requests", new { search, hanhDong, ngay })"><i class="bi bi-download"></i> Xuất CSV</a>
         @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(hanhDong) || !string.IsNullOrWhiteSpace(ngay))
         {
             <a href="/Requests/History" class="btn-sb" style="text-decoration:none;">Đặt lại</a>

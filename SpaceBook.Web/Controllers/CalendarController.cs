@@ -17,7 +17,7 @@ public class CalendarController : Controller
         client.AddJwtToken(HttpContext.Session);
         try
         {
-            var options = await client.GetFromJsonAsync<RoomSearchOptions>("api/rooms/search-options");
+            var options = await client.GetFromJsonAsync<RoomSearchOptions>("api/rooms/options");
             model.ToaNha = options?.ToaNha ?? new();
         }
         catch (HttpRequestException) { model.Error = "Không thể tải danh sách tòa nhà."; }

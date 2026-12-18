@@ -108,6 +108,7 @@
             }
         </select>
         <button type="submit" class="btn-sb primary"><i class="bi bi-filter"></i> Lọc</button>
+        <a class="btn-sb" href="@Url.Action("Export", "Requests", new { trangThai, search, maToa })"><i class="bi bi-download"></i> Xuất CSV</a>
         @if (!string.IsNullOrWhiteSpace(trangThai) || !string.IsNullOrWhiteSpace(search) || (maToa.HasValue && maToa.Value > 0))
         {
             <a href="/Requests/Index" class="btn-sb" style="text-decoration:none;">Đặt lại</a>

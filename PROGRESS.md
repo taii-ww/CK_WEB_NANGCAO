@@ -1,10 +1,10 @@
 # TIẾN ĐỘ DỰ ÁN: QUẢN LÝ & ĐẶT LỊCH PHÒNG HỌC, PHÒNG HỌP
 
 - **Tài liệu đặc tả gốc:** `Docs/Function_Tech_LTW.txt` *(Lưu ý: danh sách chức năng ở Phần 3 là đề xuất ban đầu, có thể điều chỉnh linh hoạt trong quá trình làm)*
-- **Cập nhật lần cuối:** 2026-12-17 (hoàn thành Đợt 1B — vá toàn bộ lỗi nền tảng Profile, AuthController, Entities, AuthMiddleware, Catalog, Rooms và bảo mật JWT User Secrets)
-- **Giai đoạn hiện tại:** Giai đoạn 2–4 (nền tảng đã ổn định; cụm Khoa TASK-01, TASK-02, TASK-03 đã xong)
-- **Đang thực hiện:** Đợt 1B hoàn thành và nghiệm thu đạt.
-- **Bước tiếp theo:** Triển khai TASK-04 (đặt phòng & tìm phòng trống phía Tài, hoặc ML.NET `FastTree` theo `Docs/TASK-04-ML-Design.md` phía Khoa) sau khi có xác nhận.
+- **Cập nhật lần cuối:** 2026-12-18 (khôi phục API lịch cá nhân/hủy/calendar, sửa route Calendar và bổ sung export CSV)
+- **Giai đoạn hiện tại:** Giai đoạn 2–5 (đã hoàn thiện các luồng API/MVC chính; còn báo cáo, slide và kiểm thử tích hợp lại)
+- **Đang thực hiện:** Nghiệm thu lại MyBookings, Calendar, hủy lịch và export CSV sau khi sửa.
+- **Bước tiếp theo:** Chạy kiểm thử tích hợp trên DB seed mới, hoàn thiện báo cáo/slide và kịch bản demo.
 
 ---
 

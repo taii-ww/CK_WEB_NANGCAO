@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SpaceBook.Web.Helpers;
@@ -234,4 +235,58 @@ public class RequestsController : Controller
 
         return RedirectToAction("Detail", new { id });
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Export(string? trangThai, string? search, int? maToa)
+    {
+        if (!HasReviewPermission()) return RedirectToAction("Index", "Dashboard");
+
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+        var query = new List<string> { "page=1", "pageSize=100" };
+        if (!string.IsNullOrWhiteSpace(trangThai)) query.Add($"trangThai={Uri.EscapeDataString(trangThai)}");
+        if (!string.IsNullOrWhiteSpace(search)) query.Add($"search={Uri.EscapeDataString(search)}");
+        if (maToa.HasValue && maToa.Value > 0) query.Add($"maToa={maToa.Value}");
+
+        var response = await client.GetAsync($"api/requests?{string.Join("&", query)}");
+        if (!response.IsSuccessStatusCode)
+        {
+            TempData["Error"] = await ReadApiMessageAsync(response, "Không thể xuất dữ liệu yêu cầu.");
+            return RedirectToAction(nameof(Index), new { trangThai, search, maToa });
+        }
+
+        var data = await response.Content.ReadFromJsonAsync<PagedRequestsResponseDto>() ?? new();
+        var csv = new StringBuilder("Mã lịch,Tòa nhà,Phòng,Người đặt,Thời gian bắt đầu,Thời gian kết thúc,Số người,Trạng thái,Mục đích\r\n");
+        foreach (var item in data.Items)
+            csv.AppendLine(string.Join(",", Csv(item.MaLich.ToString()), Csv(item.TenToa), Csv($"{item.KyHieuPhong} - {item.TenPhong}"), Csv(item.TenND), Csv(item.ThoiGianBatDau.ToString("dd/MM/yyyy HH:mm")), Csv(item.ThoiGianKetThuc.ToString("dd/MM/yyyy HH:mm")), item.SoNguoi, Csv(item.TrangThai), Csv(item.MucDich)));
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv", "requests.csv");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportHistory(string? search, string? hanhDong, DateTime? ngay)
+    {
+        if (!HasReviewPermission()) return RedirectToAction("Index", "Dashboard");
+
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+        var query = new List<string> { "page=1", "pageSize=100" };
+        if (!string.IsNullOrWhiteSpace(search)) query.Add($"search={Uri.EscapeDataString(search)}");
+        if (!string.IsNullOrWhiteSpace(hanhDong)) query.Add($"hanhDong={Uri.EscapeDataString(hanhDong)}");
+        if (ngay.HasValue) query.Add($"ngay={ngay.Value:yyyy-MM-dd}");
+
+        var response = await client.GetAsync($"api/requests/history?{string.Join("&", query)}");
+        if (!response.IsSuccessStatusCode)
+        {
+            TempData["Error"] = await ReadApiMessageAsync(response, "Không thể xuất lịch sử xét duyệt.");
+            return RedirectToAction(nameof(History), new { search, hanhDong, ngay });
+        }
+
+        var data = await response.Content.ReadFromJsonAsync<PagedApprovalHistoryResponseDto>() ?? new();
+        var csv = new StringBuilder("Mã log,Mã lịch,Người xử lý,Hành động,Thời gian,Ghi chú,Phòng,Người đặt\r\n");
+        foreach (var item in data.Items)
+            csv.AppendLine(string.Join(",", item.MaLog, item.MaLich, Csv(item.TenAdmin), Csv(item.HanhDong), Csv(item.ThoiGianDuyet.ToString("dd/MM/yyyy HH:mm")), Csv(item.GhiChu), Csv(item.KyHieuPhong), Csv(item.TenNguoiDat)));
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv", "approval-history.csv");
+    }
+
+    private static string Csv(string? value) => $"\"{(value ?? string.Empty).Replace("\"", "\"\"")}\"";
 }

@@ -113,6 +113,7 @@
         }
     </select>
     <button type="submit" class="btn-sb primary">Áp dụng</button>
+    <a class="btn-sb" href="@Url.Action("Export", "Analytics", new { fromDate, toDate, maToa, groupBy })"><i class="bi bi-download"></i> Xuất CSV</a>
     @if (!string.IsNullOrWhiteSpace(fromDate) || !string.IsNullOrWhiteSpace(toDate) || (maToa.HasValue && maToa.Value > 0) || groupBy != "month")
     {
         <a href="/Analytics/Index" class="btn-sb" style="text-decoration:none;">Đặt lại</a>

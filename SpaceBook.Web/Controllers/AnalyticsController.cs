@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SpaceBook.Web.Helpers;
@@ -123,6 +124,37 @@ public class AnalyticsController : Controller
         }
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Export(DateTime? fromDate, DateTime? toDate, int? maToa, string groupBy = "month")
+    {
+        var role = HttpContext.Session.GetString("Role");
+        if (role != "Admin" && role != "Manager") return RedirectToAction("Index", "Dashboard");
+
+        var client = _httpClientFactory.CreateClient("SpaceBookAPI");
+        client.AddJwtToken(HttpContext.Session);
+        var query = new List<string> { $"groupBy={Uri.EscapeDataString(groupBy)}" };
+        if (fromDate.HasValue) query.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        if (toDate.HasValue) query.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        if (maToa.HasValue && maToa.Value > 0) query.Add($"maToa={maToa.Value}");
+
+        var response = await client.GetAsync($"api/analytics/overview?{string.Join("&", query)}");
+        if (!response.IsSuccessStatusCode)
+        {
+            TempData["Error"] = await ReadApiMessageAsync(response, "Không thể xuất dữ liệu thống kê.");
+            return RedirectToAction(nameof(Index), new { fromDate, toDate, maToa, groupBy });
+        }
+
+        var data = await response.Content.ReadFromJsonAsync<AnalyticsOverviewDto>() ?? new();
+        var csv = new StringBuilder("Loại dữ liệu,Nhãn,Số lượt,Giờ đã duyệt\r\n");
+        foreach (var item in data.Timeline)
+            csv.AppendLine(string.Join(",", Csv("Timeline"), Csv(item.Label), item.Count, ""));
+        foreach (var item in data.TopRooms)
+            csv.AppendLine(string.Join(",", Csv("Phòng"), Csv($"{item.KyHieu} - {item.TenPhong}"), item.BookingCount, item.ApprovedHours.ToString("0.##")));
+        csv.AppendLine();
+        csv.AppendLine($"Tỷ lệ sử dụng,,,{data.UtilizationRatePercent:0.##}%");
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv", "analytics.csv");
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TrainAi(DateTime? fromDate, DateTime? toDate, int? maToa, string groupBy = "month")
@@ -176,4 +208,6 @@ public class AnalyticsController : Controller
             groupBy
         });
     }
+
+    private static string Csv(string? value) => $"\"{(value ?? string.Empty).Replace("\"", "\"\"")}\"";
 }

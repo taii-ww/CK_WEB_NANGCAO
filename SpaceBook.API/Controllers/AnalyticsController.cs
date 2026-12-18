@@ -36,10 +36,10 @@ public class AnalyticsController : ControllerBase
         var isStaff = role == "Admin" || role == "Manager";
         var now = DateTime.Now;
         //Thống kê tổng người dùng, tổng phòng, tổng lượt đặt, lượt đang chờ duyệt, lượt đã duyệt, lượt sắp tới
-        var totalAccounts = await _context.TbNguoidungs.AsNoTracking().CountAsync();
-        var totalRooms = await _context.TbPhongs.AsNoTracking().CountAsync();
-        var activeRooms = await _context.TbPhongs.AsNoTracking().CountAsync(p => p.TrangThai == "HoatDong");
-        var maintenanceRooms = await _context.TbPhongs.AsNoTracking().CountAsync(p => p.TrangThai == "BaoTri");
+        var totalAccounts = isStaff ? await _context.TbNguoidungs.AsNoTracking().CountAsync() : 0;
+        var totalRooms = isStaff ? await _context.TbPhongs.AsNoTracking().CountAsync() : 0;
+        var activeRooms = isStaff ? await _context.TbPhongs.AsNoTracking().CountAsync(p => p.TrangThai == "HoatDong") : 0;
+        var maintenanceRooms = isStaff ? await _context.TbPhongs.AsNoTracking().CountAsync(p => p.TrangThai == "BaoTri") : 0;
         // Lấy tất cả lịch đặt phòng
         var bookingsBaseQuery = _context.TbLichdats
             .AsNoTracking()
@@ -139,6 +139,8 @@ public class AnalyticsController : ControllerBase
         [FromQuery] string? groupBy = "month")
     {
         var normalizedGroupBy = string.Equals(groupBy, "week", StringComparison.OrdinalIgnoreCase) ? "week" : "month";
+        if (fromDate.HasValue && toDate.HasValue && fromDate.Value.Date > toDate.Value.Date)
+            return BadRequest(new { message = "Ngày bắt đầu không được lớn hơn ngày kết thúc." });
 
         var roomsQuery = _context.TbPhongs.AsNoTracking().AsQueryable();
         if (maToa.HasValue && maToa.Value > 0)
@@ -157,17 +159,10 @@ public class AnalyticsController : ControllerBase
         if (maToa.HasValue && maToa.Value > 0)
             bookingsQuery = bookingsQuery.Where(l => l.MaPhongNavigation.MaToa == maToa.Value);
 
-        if (fromDate.HasValue)
-        {
-            var start = fromDate.Value.Date;
-            bookingsQuery = bookingsQuery.Where(l => l.ThoiGianBatDau >= start);
-        }
-
-        if (toDate.HasValue)
-        {
-            var end = toDate.Value.Date.AddDays(1);
-            bookingsQuery = bookingsQuery.Where(l => l.ThoiGianBatDau < end);
-        }
+        var periodStart = fromDate?.Date ?? DateTime.MinValue;
+        var periodEnd = toDate?.Date.AddDays(1) ?? DateTime.MaxValue;
+        bookingsQuery = bookingsQuery.Where(l =>
+            l.ThoiGianBatDau < periodEnd && l.ThoiGianKetThuc > periodStart);
 
         // Không tính lịch đã hủy vào số lượt sử dụng thực tế
         var validBookings = await bookingsQuery
@@ -214,7 +209,12 @@ public class AnalyticsController : ControllerBase
             periodDays = 30;
         }
 
-        var totalApprovedHours = Math.Round(approvedList.Sum(x => (x.ThoiGianKetThuc - x.ThoiGianBatDau).TotalHours), 2);
+        var totalApprovedHours = Math.Round(approvedList.Sum(x =>
+        {
+            var clippedStart = x.ThoiGianBatDau > periodStart ? x.ThoiGianBatDau : periodStart;
+            var clippedEnd = x.ThoiGianKetThuc < periodEnd ? x.ThoiGianKetThuc : periodEnd;
+            return Math.Max(0, (clippedEnd - clippedStart).TotalHours);
+        }), 2);
         var totalAvailableHours = Math.Round(activeRooms * dailyHours * periodDays, 2);
         var utilizationRate = totalAvailableHours > 0
             ? Math.Round((totalApprovedHours / totalAvailableHours) * 100.0, 2)
