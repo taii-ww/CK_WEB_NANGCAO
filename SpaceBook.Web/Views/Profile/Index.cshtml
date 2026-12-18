@@ -15,24 +15,25 @@
     var statusLabel = Model.TrangThai == "HoatDong" ? "Đang hoạt động" : "Đã khóa";
     var statusBadge = Model.TrangThai == "HoatDong" ? "green" : "red";
     var initials = string.Join("", fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(x => x[0]));
+    if (string.IsNullOrEmpty(initials)) initials = "SB";
 }
 
 <div class="sb-page-heading">
     <div>
         <h1>Thông tin cá nhân</h1>
-        <p>Quản lý thông tin tài khoản của bạn.</p>
+        <p>Quản lý thông tin tài khoản và bảo mật đăng nhập của bạn.</p>
     </div>
 </div>
 
-<form class="sb-panel" style="padding:25px; max-width:900px;" method="post" asp-controller="Profile" asp-action="UpdateProfile">
+<form class="sb-panel sb-panel-body" style="max-width:920px;" method="post" asp-controller="Profile" asp-action="UpdateProfile">
     @Html.AntiForgeryToken()
 
     <!-- Banner Profile -->
-    <div style="display:flex; align-items:center; gap:16px; background:#f8fafc; border:1px solid #edf0f5; border-radius:10px; padding:20px; margin-bottom:25px;">
-        <span class="sb-avatar" style="width:54px; height:54px; font-size:15px; border-width:4px;">@initials</span>
+    <div style="display:flex; align-items:center; gap:16px; background:var(--sb-surface-muted); border:1px solid var(--sb-border); border-radius:12px; padding:20px; margin-bottom:24px; flex-wrap:wrap;">
+        <span class="sb-avatar" style="width:56px; height:56px; font-size:18px;">@initials</span>
         <div>
-            <h2 style="font-size:15px; margin:0;">@fullName</h2>
-            <p style="font-size:11px; color:#8a96a9; margin:4px 0 0;">@roleLabel</p>
+            <h2 style="margin:0;">@fullName</h2>
+            <p class="sb-muted" style="margin:4px 0 0;">@roleLabel</p>
         </div>
         <span class="sb-badge @statusBadge" style="margin-left:auto;">@statusLabel</span>
     </div>
@@ -64,9 +65,10 @@
             <input type="text" disabled value="@statusLabel" />
         </label>
     </div>
+
     <div class="sb-form-actions">
         <button type="button" class="btn-sb" onclick="document.getElementById('changePassModal').hidden = false;">
-            Đổi mật khẩu
+            <i class="bi bi-shield-lock"></i> Đổi mật khẩu
         </button>
         <button type="submit" class="btn-sb primary">Lưu thay đổi</button>
     </div>
@@ -75,8 +77,9 @@
 <!-- Modal Đổi mật khẩu -->
 <div class="sb-modal-overlay" id="changePassModal" hidden onclick="if(event.target.id==='changePassModal')this.hidden=true">
     <div class="sb-modal" onclick="event.stopPropagation()">
-        <button type="button" class="sb-modal-close sb-icon-btn" onclick="document.getElementById('changePassModal').hidden = true"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="document.getElementById('changePassModal').hidden = true"><i class="bi bi-x-lg"></i></button>
         <h2>Đổi mật khẩu</h2>
+        <p>Nhập mật khẩu hiện tại và mật khẩu mới (tối thiểu 6 ký tự).</p>
         <form method="post" asp-controller="Profile" asp-action="ChangePassword">
             @Html.AntiForgeryToken()
             <label class="sb-field">

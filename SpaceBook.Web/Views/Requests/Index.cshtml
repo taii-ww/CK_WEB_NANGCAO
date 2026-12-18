@@ -40,13 +40,13 @@
 <div class="sb-page-heading">
     <div>
         <h1>@ViewData["Title"]</h1>
-        <p>Theo dõi và quản lý các yêu cầu đặt phòng một cách tập trung.</p>
+        <p>Theo dõi, lọc và xét duyệt các yêu cầu đặt phòng một cách tập trung.</p>
     </div>
 </div>
 
 <section class="sb-panel">
     <!-- Tabs -->
-    <div style="display:flex; gap:26px; padding:0 22px; border-bottom:1px solid #e8edf4; overflow-x:auto;">
+    <div class="sb-tabs">
         @{
             var tabs = new (string key, string label)[]
             {
@@ -60,26 +60,23 @@
         @foreach (var tab in tabs)
         {
             var isActive = string.Equals(trangThai, tab.key, StringComparison.OrdinalIgnoreCase);
-            var tabColor = isActive ? "#2563eb" : "#8491a6";
-            var tabBorder = isActive ? "#2563eb" : "transparent";
-            <a href="@BuildUrl(tab.key, 1)"
-               style="padding:19px 0 16px; color:@tabColor; font-size:11px; border-bottom:2px solid @tabBorder; display:flex; align-items:center; gap:8px; white-space:nowrap; text-decoration:none; font-weight:@(isActive ? "600" : "500");">
-                @tab.label
+            <a href="@BuildUrl(tab.key, 1)" class="sb-tab @(isActive ? "active" : "")">
+                <span>@tab.label</span>
                 @if (tab.key == "ChoDuyet" && Model.PendingCount > 0)
                 {
-                    <span style="background:#fff2db; color:#cd952a; padding:2px 5px; border-radius:4px; font-size:9px;">@Model.PendingCount</span>
+                    <span class="sb-tab-count">@Model.PendingCount</span>
                 }
             </a>
         }
     </div>
 
     <!-- Filters -->
-    <form method="get" asp-controller="Requests" asp-action="Index" style="display:flex; align-items:center; gap:12px; padding:20px; flex-wrap:wrap;">
-        <div style="position:relative; display:flex; align-items:center; flex:1; min-width:220px; max-width:350px; color:#94a0b2;">
-            <i class="bi bi-search" style="position:absolute; left:12px;"></i>
-            <input name="search" value="@search" placeholder="Tìm theo mã lịch, người đặt, phòng..." style="padding-left:38px; width:100%;" />
+    <form method="get" asp-controller="Requests" asp-action="Index" class="sb-toolbar">
+        <div class="sb-search-box">
+            <i class="bi bi-search"></i>
+            <input name="search" value="@search" placeholder="Tìm theo mã lịch, người đặt, phòng..." />
         </div>
-        <select name="maToa" style="width:auto; font-size:11px;">
+        <select name="maToa" aria-label="Lọc theo tòa nhà" style="width:auto; min-width:170px;">
             <option value="">Tất cả tòa nhà</option>
             @foreach (var b in buildings)
             {
@@ -93,7 +90,7 @@
                 }
             }
         </select>
-        <select name="trangThai" style="width:auto; font-size:11px;">
+        <select name="trangThai" aria-label="Lọc theo trạng thái" style="width:auto; min-width:170px;">
             <option value="">Tất cả trạng thái</option>
             @foreach (var tab in tabs.Where(t => !string.IsNullOrEmpty(t.key)))
             {
@@ -111,7 +108,7 @@
         <a class="btn-sb" href="@Url.Action("Export", "Requests", new { trangThai, search, maToa })"><i class="bi bi-download"></i> Xuất CSV</a>
         @if (!string.IsNullOrWhiteSpace(trangThai) || !string.IsNullOrWhiteSpace(search) || (maToa.HasValue && maToa.Value > 0))
         {
-            <a href="/Requests/Index" class="btn-sb" style="text-decoration:none;">Đặt lại</a>
+            <a href="/Requests/Index" class="btn-sb">Đặt lại</a>
         }
     </form>
 
@@ -133,9 +130,7 @@
                 @if (Model.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="7" style="text-align:center; padding:32px; color:#8b98aa;">
-                            Không có yêu cầu đặt phòng nào phù hợp với bộ lọc hiện tại.
-                        </td>
+                        <td colspan="7" class="sb-empty-cell">Không có yêu cầu đặt phòng nào phù hợp với bộ lọc hiện tại.</td>
                     </tr>
                 }
                 else
@@ -147,8 +142,8 @@
                         <tr>
                             <td><a href="/Requests/Detail/@r.MaLich" class="sb-text-link">#@r.MaLich</a></td>
                             <td>
-                                <div style="display:flex; align-items:center; gap:9px;">
-                                    <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@initials</span>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <span class="sb-avatar" style="width:34px; height:34px; font-size:12px;">@initials</span>
                                     <div>
                                         <strong>@r.TenND</strong>
                                         <small>@RoleLabel(r.VaiTro)</small>
@@ -156,11 +151,11 @@
                                 </div>
                             </td>
                             <td>
-                                <span style="background:#f2f5fa; border:1px solid #e9edf3; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.KyHieuPhong</span>
-                                <small style="color:#8b98aa; margin-left:4px;">@r.TenToa</small>
+                                <span class="sb-code-pill">@r.KyHieuPhong</span>
+                                <small>@r.TenToa</small>
                             </td>
                             <td>@r.ThoiGianBatDau.ToString("dd/MM/yyyy")</td>
-                            <td style="color:#9aa4b3;">@r.ThoiGianBatDau.ToString("HH:mm") – @r.ThoiGianKetThuc.ToString("HH:mm")</td>
+                            <td>@r.ThoiGianBatDau.ToString("HH:mm") – @r.ThoiGianKetThuc.ToString("HH:mm")</td>
                             <td><span class="sb-badge @st.badgeClass">@st.label</span></td>
                             <td style="text-align:right;"><a href="/Requests/Detail/@r.MaLich" class="sb-text-link">Chi tiết ↗</a></td>
                         </tr>
@@ -171,21 +166,20 @@
     </div>
 
     <!-- Pagination -->
-    <div class="sb-pagination" style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #edf0f5; padding:16px 20px; font-size:10px; color:#8b98aa;">
+    <div class="sb-pagination">
         <span>Hiển thị @startItem–@endItem trong @Model.TotalCount yêu cầu</span>
-        <div style="display:flex; gap:5px;">
+        <div class="sb-pagination-pages">
             @if (Model.Page > 1)
             {
-                <a href="@BuildUrl(trangThai, Model.Page - 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">‹</a>
+                <a href="@BuildUrl(trangThai, Model.Page - 1)" class="sb-page-btn">‹</a>
             }
             @for (var p = 1; p <= Model.TotalPages; p++)
             {
-                var activeStyle = p == Model.Page ? "background:#edf3ff; border-color:#d6e3ff; color:#2563eb;" : "";
-                <a href="@BuildUrl(trangThai, p)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none; @activeStyle">@p</a>
+                <a href="@BuildUrl(trangThai, p)" class="sb-page-btn @(p == Model.Page ? "active" : "")">@p</a>
             }
             @if (Model.Page < Model.TotalPages)
             {
-                <a href="@BuildUrl(trangThai, Model.Page + 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">›</a>
+                <a href="@BuildUrl(trangThai, Model.Page + 1)" class="sb-page-btn">›</a>
             }
         </div>
     </div>

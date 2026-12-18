@@ -45,14 +45,23 @@ public class AuthMiddleware
             return;
         }
 
-        // Tab Quản lý tài khoản (/entities hoặc /entities?type=accounts) chỉ dành cho Admin
+        // Quản lý tài khoản (/entities/accounts hoặc /entities hoặc /entities/index?type=accounts) chỉ dành cho Admin
         if (!isAdmin && path.StartsWith("/entities"))
         {
-            var typeQuery = context.Request.Query["type"].ToString().ToLowerInvariant();
-            if (string.IsNullOrEmpty(typeQuery) || typeQuery == "accounts")
+            if (path.StartsWith("/entities/accounts") || path == "/entities" || path == "/entities/")
             {
-                context.Response.Redirect("/Entities/Index?type=buildings");
+                context.Response.Redirect("/Entities/Buildings");
                 return;
+            }
+
+            if (path.StartsWith("/entities/index"))
+            {
+                var typeQuery = context.Request.Query["type"].ToString().ToLowerInvariant();
+                if (string.IsNullOrEmpty(typeQuery) || typeQuery == "accounts")
+                {
+                    context.Response.Redirect("/Entities/Buildings");
+                    return;
+                }
             }
         }
 

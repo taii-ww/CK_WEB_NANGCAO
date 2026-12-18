@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using SpaceBook.Web.Helpers;
 using SpaceBook.Web.Models;
@@ -17,7 +17,18 @@ public class CalendarController : Controller
         client.AddJwtToken(HttpContext.Session);
         try
         {
-            var options = await client.GetFromJsonAsync<RoomSearchOptions>("api/rooms/options");
+            using var response = await client.GetAsync("api/rooms/options");
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                model.Error = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+                return View(model);
+            }
+            if (!response.IsSuccessStatusCode)
+            {
+                model.Error = "Không thể tải danh sách tòa nhà.";
+                return View(model);
+            }
+            var options = await response.Content.ReadFromJsonAsync<RoomSearchOptions>();
             model.ToaNha = options?.ToaNha ?? new();
         }
         catch (HttpRequestException) { model.Error = "Không thể tải danh sách tòa nhà."; }

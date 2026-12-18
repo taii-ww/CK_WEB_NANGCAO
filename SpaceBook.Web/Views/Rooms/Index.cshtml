@@ -1,3 +1,4 @@
+@using System.Text.Json
 @model List<SpaceBook.Web.Models.PhongDto>
 @{
     ViewData["Title"] = "Quản lý phòng học";
@@ -6,19 +7,24 @@
 <div class="sb-page-heading">
     <div>
         <h1>Quản lý phòng học</h1>
-        <p>Quản lý thông tin và tình trạng các phòng học.</p>
+        <p>Quản lý thông tin, sức chứa và tình trạng các phòng học, phòng họp.</p>
     </div>
     <div class="sb-heading-actions">
-        <button class="btn-sb primary" onclick="openCreateModal()"><i class="bi bi-plus-lg"></i> Thêm phòng</button>
+        <button type="button" class="btn-sb primary" onclick="openCreateModal()">
+            <i class="bi bi-plus-lg"></i> Thêm phòng
+        </button>
     </div>
 </div>
 
 <section class="sb-panel">
     <!-- Thanh Tìm kiếm & Sắp xếp -->
-    <div style="padding: 20px; display: flex; gap: 10px;">
-        <form method="get" action="/Rooms/Index" class="d-flex gap-2" style="flex: 1; flex-wrap:wrap;">
-            <input name="search" placeholder="Tìm theo mã, tên phòng..." style="flex: 1; min-width:200px; max-width:320px;" value="@ViewBag.Search" />
-            <select name="trangThai" style="width:auto; font-size:11px;">
+    <div class="sb-toolbar">
+        <form method="get" action="/Rooms/Index" style="display:flex; align-items:center; gap:12px; flex:1; flex-wrap:wrap;">
+            <div class="sb-search-box">
+                <i class="bi bi-search"></i>
+                <input name="search" placeholder="Tìm theo mã, tên phòng..." value="@ViewBag.Search" />
+            </div>
+            <select name="trangThai" aria-label="Lọc theo trạng thái" style="width:auto; min-width:170px;">
                 <option value="">Tất cả trạng thái</option>
                 @if ((ViewBag.TrangThai as string) == "HoatDong")
                 {
@@ -36,7 +42,7 @@
                     <option value="BaoTri">Bảo trì</option>
                 }
             </select>
-            <select name="sortBy" style="width:auto; font-size:11px;">
+            <select name="sortBy" aria-label="Sắp xếp" style="width:auto; min-width:190px;">
                 <option value="kyHieu" selected="@((ViewBag.SortBy as string) == "kyHieu")">Sắp xếp: Mã phòng</option>
                 <option value="tenPhong" selected="@((ViewBag.SortBy as string) == "tenPhong")">Tên phòng</option>
                 <option value="sucChua" selected="@((ViewBag.SortBy as string) == "sucChua")">Sức chứa tăng dần</option>
@@ -56,28 +62,42 @@
                     <th>Loại phòng</th>
                     <th>Sức chứa</th>
                     <th>Trạng thái</th>
-                    <th>Thao tác</th>
+                    <th style="text-align:right;">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
-                @if (Model != null)
+                @if (Model == null || Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="sb-empty-cell">Không tìm thấy phòng học nào phù hợp.</td>
+                    </tr>
+                }
+                else
                 {
                     @foreach (var r in Model)
                     {
                         <tr>
-                            <td><span style="background:#f2f5fa; border:1px solid #e9edf3; border-radius:4px; padding:3px 6px; font-size:9px; font-weight:550;">@r.KyHieu</span></td>
+                            <td><span class="sb-code-pill">@r.KyHieu</span></td>
                             <td><strong>@r.TenPhong</strong></td>
                             <td>@r.TenToa</td>
                             <td>@r.TenLoai</td>
                             <td>@r.SucChua chỗ</td>
-                            <td><span class="sb-badge @(r.TrangThai == "HoatDong" ? "green" : "amber")">@r.TrangThai</span></td>
                             <td>
-                                <div style="display:flex; gap:12px;">
-                                    <button class="sb-text-link" onclick="openEditModal(@r.MaPhong, '@r.KyHieu', '@r.TenPhong', @r.MaToa, @r.MaLoai, '@r.Tang', @r.SucChua, '@r.TrangThai')">Sửa</button>
-                                    <form method="post" asp-action="Delete" style="display:inline;">
+                                <span class="sb-badge @(r.TrangThai == "HoatDong" ? "green" : "amber")">
+                                    @(r.TrangThai == "HoatDong" ? "Hoạt động" : "Bảo trì")
+                                </span>
+                            </td>
+                            <td style="text-align:right;">
+                                <div class="sb-table-actions" style="justify-content:flex-end;">
+                                    <a href="/Rooms/Detail/@r.MaPhong" class="btn-sb sm">Chi tiết</a>
+                                    <button type="button" class="btn-sb sm"
+                                            onclick="openEditModal(@r.MaPhong, @Html.Raw(JsonSerializer.Serialize(r.KyHieu)), @Html.Raw(JsonSerializer.Serialize(r.TenPhong)), @r.MaToa, @r.MaLoai, '@(r.Tang?.ToString() ?? "")', @r.SucChua, @Html.Raw(JsonSerializer.Serialize(r.TrangThai)))">
+                                        Sửa
+                                    </button>
+                                    <form method="post" asp-action="Delete" class="m-0">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@r.MaPhong" />
-                                        <button type="submit" style="color:#d76565; font-size:10px;" onclick="return confirm('Bạn có chắc muốn xóa phòng @r.KyHieu?')">Xóa</button>
+                                        <button type="submit" class="btn-sb danger sm" onclick="return confirm('Bạn có chắc muốn xóa phòng @r.KyHieu?')">Xóa</button>
                                     </form>
                                 </div>
                             </td>
@@ -92,8 +112,9 @@
 <!-- Modal Dùng chung cho Thêm/Sửa -->
 <div class="sb-modal-overlay" id="roomModal" hidden onclick="if(event.target.id==='roomModal')this.hidden=true">
     <div class="sb-modal" onclick="event.stopPropagation()">
-        <button class="sb-modal-close sb-icon-btn" onclick="document.getElementById('roomModal').hidden = true"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="document.getElementById('roomModal').hidden = true"><i class="bi bi-x-lg"></i></button>
         <h2 id="modalTitle">Thêm phòng học</h2>
+        <p>Nhập thông tin ký hiệu, tòa nhà, loại phòng, sức chứa và trạng thái.</p>
         <form method="post" id="roomForm">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" id="roomId" />
@@ -101,19 +122,22 @@
                 <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="kyHieu" required /></label>
                 <label class="sb-field"><span>Tên phòng *</span><input name="TenPhong" id="tenPhong" required /></label>
             </div>
-            <div class="sb-form-grid" style="margin-top:15px;">
-                <label class="sb-field"><span>Mã Tòa nhà *</span><input name="MaToa" id="maToa" type="number" required /></label>
-                <label class="sb-field"><span>Mã Loại phòng *</span><input name="MaLoai" id="maLoai" type="number" required /></label>
+            <div class="sb-form-grid" style="margin-top:18px;">
+                <label class="sb-field"><span>Mã Tòa nhà *</span><input name="MaToa" id="maToa" type="number" min="1" required /></label>
+                <label class="sb-field"><span>Mã Loại phòng *</span><input name="MaLoai" id="maLoai" type="number" min="1" required /></label>
             </div>
-            <div class="sb-form-grid" style="margin-top:15px;">
-                <label class="sb-field"><span>Tầng</span><input name="Tang" id="tang" type="number" /></label>
-                <label class="sb-field"><span>Sức chứa *</span><input name="SucChua" id="sucChua" type="number" required /></label>
+            <div class="sb-form-grid" style="margin-top:18px;">
+                <label class="sb-field"><span>Tầng</span><input name="Tang" id="tang" type="number" min="0" /></label>
+                <label class="sb-field"><span>Sức chứa *</span><input name="SucChua" id="sucChua" type="number" min="1" required /></label>
             </div>
-            <label class="sb-field" style="margin-top:15px;">
+            <label class="sb-field" style="margin-top:18px;">
                 <span>Trạng thái</span>
-                <select name="TrangThai" id="trangThai"><option value="HoatDong">Hoạt động</option><option value="BaoTri">Bảo trì</option></select>
+                <select name="TrangThai" id="trangThai">
+                    <option value="HoatDong">Hoạt động</option>
+                    <option value="BaoTri">Bảo trì</option>
+                </select>
             </label>
-            <div class="sb-form-actions" style="margin-top:15px;">
+            <div class="sb-form-actions">
                 <button type="button" class="btn-sb" onclick="document.getElementById('roomModal').hidden = true">Hủy</button>
                 <button type="submit" class="btn-sb primary" id="btnSubmit">Lưu phòng</button>
             </div>

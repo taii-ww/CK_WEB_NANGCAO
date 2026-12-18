@@ -1,0 +1,143 @@
+@using System.Text.Json
+@model List<SpaceBook.Web.Models.ToaNhaDto>
+@{
+    ViewData["Title"] = "Quản lý tòa nhà";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Quản lý tòa nhà</h1>
+        <p>Quản lý danh sách các tòa nhà và thông tin cơ bản của từng tòa nhà.</p>
+    </div>
+    <div class="sb-heading-actions">
+        <button type="button" class="btn-sb primary" onclick="openCreateModal()">
+            <i class="bi bi-plus-lg"></i> Thêm tòa nhà
+        </button>
+    </div>
+</div>
+
+<section class="sb-panel">
+    @await Html.PartialAsync("_EntitiesSearchToolbar", ("Buildings", "Tìm theo ký hiệu hoặc tên tòa nhà..."))
+
+    <div class="sb-table-scroll">
+        <table class="sb-table">
+            <thead>
+                <tr>
+                    <th>Ký hiệu</th>
+                    <th>Tên tòa nhà</th>
+                    <th>Địa chỉ</th>
+                    <th>Số tầng</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="sb-empty-cell">Không có tòa nhà nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><span class="sb-code-pill">@item.KyHieu</span></td>
+                            <td><strong>@item.TenToa</strong></td>
+                            <td>@(string.IsNullOrWhiteSpace(item.DiaChi) ? "—" : item.DiaChi)</td>
+                            <td>@(item.SoTang.HasValue ? $"{item.SoTang} tầng" : "—")</td>
+                            <td>
+                                <span class="sb-badge @(item.TrangThai == "HoatDong" ? "green" : "amber")">
+                                    @(item.TrangThai == "HoatDong" ? "Hoạt động" : "Tạm ngưng")
+                                </span>
+                            </td>
+                            <td style="text-align:right;">
+                                <div class="sb-table-actions" style="justify-content:flex-end;">
+                                    <button type="button" class="btn-sb sm"
+                                            onclick="openEditModal(@item.MaToa, @Html.Raw(JsonSerializer.Serialize(item.KyHieu)), @Html.Raw(JsonSerializer.Serialize(item.TenToa)), @Html.Raw(JsonSerializer.Serialize(item.DiaChi ?? "")), '@(item.SoTang?.ToString() ?? "")', @Html.Raw(JsonSerializer.Serialize(item.TrangThai)))">
+                                        Sửa
+                                    </button>
+                                    <form method="post" asp-controller="Entities" asp-action="Delete" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="type" value="buildings" />
+                                        <input type="hidden" name="id" value="@item.MaToa" />
+                                        <button type="submit" class="btn-sb danger sm" onclick="return confirm('Bạn có chắc muốn xóa tòa nhà @item.TenToa?')">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Modal Thêm / Sửa Tòa nhà -->
+<div class="sb-modal-overlay" id="buildingModal" hidden onclick="if(event.target.id==='buildingModal')closeModal()">
+    <div class="sb-modal" onclick="event.stopPropagation()">
+        <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
+        <h2 id="modalTitle">Thêm tòa nhà mới</h2>
+        <p>Nhập thông tin ký hiệu, tên, địa chỉ và số tầng của tòa nhà.</p>
+
+        <form method="post" id="buildingForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="type" value="buildings" />
+            <input type="hidden" name="id" id="itemId" value="" />
+
+            <div class="sb-form-grid">
+                <label class="sb-field"><span>Ký hiệu *</span><input name="KyHieu" id="bldCode" required maxlength="30" /></label>
+                <label class="sb-field"><span>Tên tòa nhà *</span><input name="TenToa" id="bldName" required maxlength="150" /></label>
+            </div>
+            <label class="sb-field" style="margin-top:18px;"><span>Địa chỉ</span><input name="DiaChi" id="bldAddress" maxlength="300" /></label>
+            <div class="sb-form-grid">
+                <label class="sb-field"><span>Số tầng</span><input name="SoTang" id="bldFloors" type="number" min="1" /></label>
+                <label class="sb-field">
+                    <span>Trạng thái</span>
+                    <select name="TrangThai" id="bldStatus">
+                        <option value="HoatDong">Hoạt động</option>
+                        <option value="TamNgung">Tạm ngưng</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="sb-form-actions">
+                <button type="button" class="btn-sb" onclick="closeModal()">Hủy</button>
+                <button type="submit" class="btn-sb primary">Lưu thông tin</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = "Thêm tòa nhà mới";
+            document.getElementById('buildingForm').action = "/Entities/Create";
+            document.getElementById('itemId').value = "";
+            document.getElementById('bldCode').value = "";
+            document.getElementById('bldName').value = "";
+            document.getElementById('bldAddress').value = "";
+            document.getElementById('bldFloors').value = "";
+            document.getElementById('bldStatus').value = "HoatDong";
+            document.getElementById('buildingModal').hidden = false;
+        }
+
+        function openEditModal(id, code, name, address, floors, status) {
+            document.getElementById('modalTitle').innerText = "Chỉnh sửa tòa nhà";
+            document.getElementById('buildingForm').action = "/Entities/Edit";
+            document.getElementById('itemId').value = id;
+            document.getElementById('bldCode').value = code || "";
+            document.getElementById('bldName').value = name || "";
+            document.getElementById('bldAddress').value = address || "";
+            document.getElementById('bldFloors').value = floors || "";
+            document.getElementById('bldStatus').value = status || "HoatDong";
+            document.getElementById('buildingModal').hidden = false;
+        }
+
+        function closeModal() {
+            document.getElementById('buildingModal').hidden = true;
+        }
+    </script>
+}

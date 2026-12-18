@@ -1,0 +1,190 @@
+@using System.Text.Json
+@model List<SpaceBook.Web.Models.NguoiDungDto>
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+}
+
+<div class="sb-page-heading">
+    <div>
+        <h1>Quản lý tài khoản</h1>
+        <p>Quản lý thông tin, vai trò và trạng thái tài khoản người dùng trong hệ thống.</p>
+    </div>
+    <div class="sb-heading-actions">
+        <button type="button" class="btn-sb primary" onclick="openCreateModal()">
+            <i class="bi bi-plus-lg"></i> Thêm tài khoản
+        </button>
+    </div>
+</div>
+
+<section class="sb-panel">
+    @await Html.PartialAsync("_EntitiesSearchToolbar", ("Accounts", "Tìm theo tên, email hoặc mã định danh..."))
+
+    <div class="sb-table-scroll">
+        <table class="sb-table">
+            <thead>
+                <tr>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>Mã định danh</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="sb-empty-cell">Không có tài khoản nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        var initials = string.Join("", item.TenND.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(x => x[0]));
+                        <tr>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <span class="sb-avatar" style="width:34px; height:34px; font-size:12px;">@initials</span>
+                                    <div>
+                                        <strong>@item.TenND</strong>
+                                        @if (!string.IsNullOrWhiteSpace(item.DienThoai))
+                                        {
+                                            <small>@item.DienThoai</small>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@item.Email</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.MaDinhDanh) ? "—" : item.MaDinhDanh)</td>
+                            <td><span class="sb-badge blue">@item.VaiTro</span></td>
+                            <td>
+                                <span class="sb-badge @(item.TrangThai == "HoatDong" ? "green" : "red")">
+                                    @(item.TrangThai == "HoatDong" ? "Hoạt động" : "Đã khóa")
+                                </span>
+                            </td>
+                            <td style="text-align:right;">
+                                <div class="sb-table-actions" style="justify-content:flex-end;">
+                                    <button type="button" class="btn-sb sm"
+                                            onclick="openEditAccountModal(@item.MaND, @Html.Raw(JsonSerializer.Serialize(item.TenND)), @Html.Raw(JsonSerializer.Serialize(item.Email)), @Html.Raw(JsonSerializer.Serialize(item.DienThoai ?? "")), @Html.Raw(JsonSerializer.Serialize(item.VaiTro)), @Html.Raw(JsonSerializer.Serialize(item.TrangThai)))">
+                                        Sửa
+                                    </button>
+                                    @if (item.TrangThai == "HoatDong")
+                                    {
+                                        <form method="post" asp-controller="Entities" asp-action="Delete" class="m-0">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="type" value="accounts" />
+                                            <input type="hidden" name="id" value="@item.MaND" />
+                                            <button type="submit" class="btn-sb danger sm" onclick="return confirm('Bạn có chắc muốn khóa tài khoản @item.Email?')">Khóa</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" asp-controller="Entities" asp-action="Unlock" class="m-0">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.MaND" />
+                                            <button type="submit" class="btn-sb success sm" onclick="return confirm('Mở khóa tài khoản @item.Email?')">Mở khóa</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Modal Thêm / Sửa Tài khoản -->
+<div class="sb-modal-overlay" id="accountModal" hidden onclick="if(event.target.id==='accountModal')closeModal()">
+    <div class="sb-modal" onclick="event.stopPropagation()">
+        <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
+        <h2 id="modalTitle">Thêm tài khoản mới</h2>
+        <p id="modalDesc">Nhập thông tin tài khoản người dùng mới.</p>
+
+        <form method="post" id="accountForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="type" value="accounts" />
+            <input type="hidden" name="id" id="itemId" value="" />
+
+            <label class="sb-field"><span>Họ tên *</span><input name="TenND" id="accName" required maxlength="150" /></label>
+            <label class="sb-field"><span>Email *</span><input name="Email" id="accEmail" type="email" required maxlength="256" /></label>
+            <label class="sb-field" id="accPassWrap"><span>Mật khẩu ban đầu *</span><input name="MatKhau" id="accPass" type="password" minlength="6" placeholder="Ít nhất 6 ký tự" /></label>
+            <div class="sb-form-grid">
+                <label class="sb-field" id="accCodeWrap"><span>Mã định danh (tùy chọn)</span><input name="MaDinhDanh" id="accCode" maxlength="50" /></label>
+                <label class="sb-field"><span>Số điện thoại</span><input name="DienThoai" id="accPhone" maxlength="20" /></label>
+            </div>
+            <div class="sb-form-grid" style="margin-top:18px;">
+                <label class="sb-field">
+                    <span>Vai trò</span>
+                    <select name="VaiTro" id="accRole">
+                        <option value="SV">Sinh viên</option>
+                        <option value="GV">Giảng viên</option>
+                        <option value="Manager">Quản lý</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </label>
+                <label class="sb-field" id="accStatusWrap" hidden>
+                    <span>Trạng thái</span>
+                    <select name="TrangThai" id="accStatus">
+                        <option value="HoatDong">Hoạt động</option>
+                        <option value="Khoa">Khóa</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="sb-form-actions">
+                <button type="button" class="btn-sb" onclick="closeModal()">Hủy</button>
+                <button type="submit" class="btn-sb primary">Lưu thông tin</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = "Thêm tài khoản mới";
+            document.getElementById('modalDesc').innerText = "Nhập thông tin và mật khẩu ban đầu cho tài khoản.";
+            document.getElementById('accountForm').action = "/Entities/Create";
+            document.getElementById('itemId').value = "";
+            document.querySelectorAll('#accountForm input:not([type=hidden])').forEach(el => el.value = '');
+            var emailEl = document.getElementById('accEmail');
+            emailEl.readOnly = false;
+            emailEl.required = true;
+            document.getElementById('accPassWrap').hidden = false;
+            document.getElementById('accPass').required = true;
+            document.getElementById('accCodeWrap').hidden = false;
+            document.getElementById('accStatusWrap').hidden = true;
+            document.getElementById('accRole').value = 'SV';
+            document.getElementById('accountModal').hidden = false;
+        }
+
+        function openEditAccountModal(id, name, email, phone, role, status) {
+            document.getElementById('modalTitle').innerText = "Chỉnh sửa tài khoản";
+            document.getElementById('modalDesc').innerText = "Cập nhật họ tên, số điện thoại, vai trò và trạng thái.";
+            document.getElementById('accountForm').action = "/Entities/Edit";
+            document.getElementById('itemId').value = id;
+            document.getElementById('accName').value = name || '';
+            var emailEl = document.getElementById('accEmail');
+            emailEl.value = email || '';
+            emailEl.readOnly = true;
+            emailEl.required = false;
+            document.getElementById('accPassWrap').hidden = true;
+            document.getElementById('accPass').required = false;
+            document.getElementById('accPass').value = '';
+            document.getElementById('accCodeWrap').hidden = true;
+            document.getElementById('accPhone').value = phone || '';
+            document.getElementById('accRole').value = role || 'SV';
+            document.getElementById('accStatusWrap').hidden = false;
+            document.getElementById('accStatus').value = status || 'HoatDong';
+            document.getElementById('accountModal').hidden = false;
+        }
+
+        function closeModal() {
+            document.getElementById('accountModal').hidden = true;
+        }
+    </script>
+}

@@ -3,7 +3,6 @@
     var role = Context.Session.GetString("Role") ?? "";
     var fullName = Context.Session.GetString("FullName") ?? "Khách";
 
-    // Lấy nhãn hiển thị
     var roleLabel = role switch
     {
         "Admin" => "Quản trị viên",
@@ -13,54 +12,86 @@
         _ => "Khách"
     };
 
-    // Lấy chữ cái đầu (Avatar)
     var initials = string.Join("", fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(x => x[0]));
+    if (string.IsNullOrEmpty(initials)) initials = "SB";
 
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
-    // Ánh xạ Role thật sang menu
-    var roleKey = role switch
+    bool isAdmin = role == "Admin";
+    bool isManager = role == "Manager";
+    bool isStaff = isAdmin || isManager;
+    bool isUser = role == "GV" || role == "SV";
+
+    var navGroups = new List<(string Title, (string Controller, string Action, string Label, string Icon, string Fragment)[] Items)>();
+
+    if (isStaff)
     {
-        "Admin" => "admin",
-        "Manager" => "manager",
-        "GV" => "user",
-        "SV" => "user",
-        _ => "guest"
-    };
+        navGroups.Add(("TỔNG QUAN", new[]
+        {
+            ("Dashboard", "Index", "Tổng quan hệ thống", "grid", "")
+        }));
 
-    // Khai báo lại Dictionary menu (đã được map đúng)
-    var navs = new Dictionary<string, (string id, string label, string icon, string action)[]>
-            {
-                ["manager"] = new[] {
-            ("Dashboard", "Tổng quan", "grid", "Index"),
-            ("Rooms", "Quản lý phòng", "door", "Index"),
-            ("Requests", "Yêu cầu đặt phòng", "file", "Index"),
-            ("Calendar", "Lịch sử dụng phòng", "calendar", "Index"),
-            ("Requests", "Lịch sử xét duyệt", "history", "History"),
-        },
-                ["user"] = new[] {
-            ("Dashboard", "Tổng quan", "grid", "Index"),
-            ("Search", "Tìm kiếm phòng", "search", "Index"),
-            ("MyBookings", "Lịch đặt phòng của tôi", "calendar", "Index"),
-            ("MyBookings", "Lịch sử đặt phòng", "history", "History"),
-        },
-                ["admin"] = new[] {
-            ("Dashboard", "Tổng quan hệ thống", "grid", "Index"),
-            ("Entities", "Quản lý tài khoản", "users", "Index"), // Mặc định là accounts
-            ("Rooms", "Quản lý phòng học", "door", "Index"),
-            ("Entities", "Quản lý tòa nhà", "building", "Index"), // Sẽ sửa link ở dưới
-            ("Entities", "Quản lý loại phòng", "book", "Index"), // Sẽ sửa link ở dưới
-            ("Entities", "Quản lý thiết bị", "monitor", "Index"),
-            ("Requests", "Quản lý đặt phòng", "calendar", "Index"),
-            ("Analytics", "Báo cáo thống kê", "chart", "Index"),
-            ("Analytics", "Dự báo kín phòng", "chart", "Index"),
-            ("Settings", "Cài đặt hệ thống", "settings", "Index"),
-        },
-                ["guest"] = Array.Empty<(string id, string label, string icon, string action)>()
-            };
+        var manageItems = new List<(string, string, string, string, string)>
+        {
+            ("Rooms", "Index", "Quản lý phòng học", "door", "")
+        };
 
-    var menu = navs.GetValueOrDefault(roleKey) ?? navs["guest"];
+        if (isAdmin)
+        {
+            manageItems.Add(("Entities", "Accounts", "Quản lý tài khoản", "users", ""));
+        }
+
+        manageItems.Add(("Entities", "Buildings", "Quản lý tòa nhà", "building", ""));
+        manageItems.Add(("Entities", "RoomTypes", "Quản lý loại phòng", "book", ""));
+        manageItems.Add(("Entities", "Equipment", "Quản lý thiết bị", "monitor", ""));
+        manageItems.Add(("Requests", "Index", "Quản lý đặt phòng", "file", ""));
+
+        navGroups.Add(("QUẢN LÝ", manageItems.ToArray()));
+
+        var reportItems = new List<(string, string, string, string, string)>
+        {
+            ("Calendar", "Index", "Lịch sử dụng phòng", "calendar", ""),
+            ("Requests", "History", "Lịch sử xét duyệt", "history", ""),
+            ("Analytics", "Index", "Báo cáo thống kê", "chart", "")
+        };
+
+        if (isAdmin)
+        {
+            reportItems.Add(("Analytics", "Index", "Dự báo kín phòng", "robot", "#aiForecastSection"));
+        }
+
+        navGroups.Add(("LỊCH VÀ BÁO CÁO", reportItems.ToArray()));
+
+        var systemItems = new List<(string, string, string, string, string)>();
+        if (isAdmin)
+        {
+            systemItems.Add(("Settings", "Index", "Cài đặt hệ thống", "settings", ""));
+        }
+        systemItems.Add(("Profile", "Index", "Thông tin cá nhân", "user", ""));
+
+        navGroups.Add(("HỆ THỐNG", systemItems.ToArray()));
+    }
+    else if (isUser)
+    {
+        navGroups.Add(("TỔNG QUAN", new[]
+        {
+            ("Dashboard", "Index", "Tổng quan cá nhân", "grid", "")
+        }));
+
+        navGroups.Add(("ĐẶT PHÒNG", new[]
+        {
+            ("Search", "Index", "Tìm kiếm phòng", "search", ""),
+            ("MyBookings", "Index", "Lịch đặt phòng của tôi", "calendar", ""),
+            ("MyBookings", "History", "Lịch sử đặt phòng", "history", "")
+        }));
+
+        navGroups.Add(("LỊCH VÀ HỆ THỐNG", new[]
+        {
+            ("Calendar", "Index", "Lịch sử dụng phòng", "calendar", ""),
+            ("Profile", "Index", "Thông tin cá nhân", "user", "")
+        }));
+    }
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -78,9 +109,10 @@
 </head>
 <body>
     <div class="app-shell">
+        <div class="sb-sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()" aria-hidden="true"></div>
 
         <!-- ================= SIDEBAR ================= -->
-        <aside class="sb-sidebar">
+        <aside class="sb-sidebar" id="sbSidebar" aria-label="Menu điều hướng chính">
             <a class="sb-brand" asp-controller="Dashboard" asp-action="Index">
                 <span class="sb-brand-icon"><i class="bi bi-book"></i></span>
                 SpaceBook<span class="sb-brand-period">.</span>
@@ -94,47 +126,37 @@
                 </div>
             </div>
 
-            <div class="sb-nav-label">KHÔNG GIAN LÀM VIỆC</div>
-            <nav class="sb-nav">
-                @foreach (var item in menu)
-                {
-                    var isActive = currentController == item.id && currentAction == item.action && item.label != "Dự báo kín phòng";
-
-                    // Xử lý type cho thẻ <a>
-                    var typeParam = "";
-                    if (item.id == "Entities")
-                    {
-                        if (item.label.Contains("tòa nhà")) typeParam = "?type=buildings";
-                        else if (item.label.Contains("loại phòng")) typeParam = "?type=types";
-                        else if (item.label.Contains("thiết bị")) typeParam = "?type=equipment";
-                        else typeParam = "?type=accounts";
-                    }
-
-                    // Tạo link URL thủ công
-                    var url = $"/{item.id}/{item.action}{typeParam}";
-
-                    <a class="sb-nav-item @(isActive ? "active" : "")" href="@url">
-                        <i class="bi bi-@IconClass(item.icon)"></i>
-                        <span>@item.label</span>
-                        @if (isActive)
+            @foreach (var grp in navGroups)
+            {
+                <div class="sb-nav-group">
+                    <div class="sb-nav-label">@grp.Title</div>
+                    <nav class="sb-nav">
+                        @foreach (var item in grp.Items)
                         {
-                            <span class="sb-active-dot"></span>
-                        }
-                    </a>
-                }
-            </nav>
+                            var isAiLink = item.Fragment == "#aiForecastSection";
+                            var isActive = string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase)
+                                           && string.Equals(currentAction, item.Action, StringComparison.OrdinalIgnoreCase)
+                                           && !isAiLink;
+                            var url = $"/{item.Controller}/{item.Action}{item.Fragment}";
 
-            <div class="sb-nav-divider"></div>
-            <div class="sb-nav-label">TÀI KHOẢN</div>
-            <a class="sb-nav-item @(currentController == "Profile" ? "active" : "")" asp-controller="Profile" asp-action="Index">
-                <i class="bi bi-person"></i><span>Thông tin cá nhân</span>
-            </a>
+                            <a class="sb-nav-item @(isActive ? "active" : "")" href="@url" aria-current="@(isActive ? "page" : null)">
+                                <i class="bi bi-@IconClass(item.Icon)"></i>
+                                <span>@item.Label</span>
+                                @if (isActive)
+                                {
+                                    <span class="sb-active-dot"></span>
+                                }
+                            </a>
+                        }
+                    </nav>
+                </div>
+            }
 
             <div class="sb-sidebar-bottom">
                 <div class="sb-help-card">
                     <span class="sb-help-circle"><i class="bi bi-question-circle"></i></span>
                     <h3>Bạn cần hỗ trợ?</h3>
-                    <p>Khám phá hướng dẫn sử dụng<br />và các câu hỏi thường gặp.</p>
+                    <p>Khám phá hướng dẫn sử dụng và quy trình đặt phòng nhanh chóng.</p>
                     <button type="button" onclick="showHelpModal()">
                         Trung tâm hỗ trợ <i class="bi bi-arrow-right"></i>
                     </button>
@@ -145,7 +167,8 @@
                     </button>
                 </form>
                 <div class="sb-sidebar-version">
-                    SpaceBook v1.0 <span>© 2024</span>
+                    <span>SpaceBook v1.0</span>
+                    <span>© 2026</span>
                 </div>
             </div>
         </aside>
@@ -153,24 +176,32 @@
         <!-- ================= MAIN ================= -->
         <div class="sb-main">
             <header class="sb-header">
-                <div class="sb-breadcrumb">
-                    Không gian làm việc <i class="bi bi-chevron-right"></i>
-                    <strong>@ViewData["Title"]</strong>
+                <div class="sb-header-left">
+                    <button type="button" class="sb-hamburger" id="btnHamburger"
+                            aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="sbSidebar"
+                            onclick="toggleSidebar()">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <div class="sb-breadcrumb">
+                        <span>Không gian làm việc</span>
+                        <i class="bi bi-chevron-right"></i>
+                        <strong>@ViewData["Title"]</strong>
+                    </div>
                 </div>
-                <div class="sb-header-right">
 
+                <div class="sb-header-right">
                     <div class="sb-notification-wrap" data-role="@role">
                         <button type="button" class="sb-icon-btn sb-bell" onclick="toggleNotice()" aria-label="Thông báo">
                             <i class="bi bi-bell"></i>
-                            <span id="noticeBadge" hidden style="position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#ef4444; color:#fff; font-size:9px; font-weight:700; line-height:16px; text-align:center;">0</span>
+                            <span id="noticeBadge" class="sb-notice-badge" hidden>0</span>
                         </button>
-                        <div class="sb-notification-popover" id="noticePopover" hidden style="width:320px; max-height:380px; overflow-y:auto;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                                <h3 style="margin:0;">Thông báo</h3>
-                                <small id="noticeUnreadLabel" style="color:#64748b;"></small>
+                        <div class="sb-notification-popover" id="noticePopover" hidden>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                                <h3>Thông báo</h3>
+                                <small id="noticeUnreadLabel" class="sb-muted"></small>
                             </div>
-                            <div id="noticeList" style="display:flex; flex-direction:column; gap:8px;">
-                                <small style="color:#94a3b8;">Đang tải thông báo...</small>
+                            <div id="noticeList" style="display:flex; flex-direction:column; gap:10px;">
+                                <small class="sb-muted">Đang tải thông báo...</small>
                             </div>
                         </div>
                     </div>
@@ -191,28 +222,33 @@
             <main class="sb-content">
                 @if (TempData["Success"] != null)
                 {
-                    <div class="sb-toast" style="position:relative; bottom:auto; right:auto; margin-bottom:20px; display:flex;">
-                        <span><i class="bi bi-check-lg"></i></span>
+                    <div class="sb-alert success" role="alert">
+                        <i class="bi bi-check-circle-fill"></i>
                         <span>@TempData["Success"]</span>
-                        <button type="button" class="sb-icon-btn" onclick="this.parentElement.style.display='none'"><i class="bi bi-x-lg"></i></button>
+                        <button type="button" class="sb-icon-btn sb-alert-close" aria-label="Đóng" onclick="this.parentElement.remove()">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
                     </div>
                 }
                 @if (TempData["Error"] != null)
                 {
-                    <div class="sb-toast" style="position:relative; bottom:auto; right:auto; margin-bottom:20px; display:flex; background:#fff2f2; color:#d66b6b; border:1px solid #f8dddd;">
-                        <span style="background:#d66b6b;"><i class="bi bi-x-lg"></i></span>
+                    <div class="sb-alert danger" role="alert">
+                        <i class="bi bi-exclamation-circle-fill"></i>
                         <span>@TempData["Error"]</span>
-                        <button type="button" class="sb-icon-btn" onclick="this.parentElement.style.display='none'" style="color:#d66b6b;"><i class="bi bi-x-lg"></i></button>
+                        <button type="button" class="sb-icon-btn sb-alert-close" aria-label="Đóng" onclick="this.parentElement.remove()">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
                     </div>
                 }
 
                 @RenderBody()
+
                 <footer class="sb-footer">
-                    <span>© 2024 SpaceBook. Hệ thống quản lý và đặt phòng học.</span>
+                    <span>© 2026 SpaceBook. Hệ thống quản lý và đặt lịch phòng học, phòng họp.</span>
                     <span>
                         <i></i> Hệ thống hoạt động ổn định
                         <span class="sb-footer-divider">|</span>
-                        <button type="button" onclick="showHelpModal()">Trợ giúp & hỗ trợ</button>
+                        <button type="button" onclick="showHelpModal()">Trợ giúp &amp; hỗ trợ</button>
                     </span>
                 </footer>
             </main>
@@ -223,27 +259,30 @@
     <div class="sb-toast" id="sbToast" hidden>
         <span><i class="bi bi-check-lg"></i></span>
         <span id="sbToastMsg"></span>
-        <button type="button" class="sb-icon-btn" onclick="hideToast()"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="sb-icon-btn" style="color:#CBD5E1; width:28px; height:28px;" onclick="hideToast()">
+            <i class="bi bi-x-lg"></i>
+        </button>
     </div>
 
     <!-- Modal help (dùng chung) -->
     <div class="sb-modal-overlay" id="helpModal" hidden onclick="if(event.target.id==='helpModal')hideHelpModal()">
         <div class="sb-modal" onclick="event.stopPropagation()">
-            <button type="button" class="sb-modal-close sb-icon-btn" onclick="hideHelpModal()">
+            <button type="button" class="sb-modal-close sb-icon-btn" aria-label="Đóng" onclick="hideHelpModal()">
                 <i class="bi bi-x-lg"></i>
             </button>
             <h2>Trung tâm hỗ trợ SpaceBook</h2>
-            <p>Chọn vai trò ở thanh trên cùng để trải nghiệm các luồng:</p>
+            <p>Quy trình sử dụng nhanh cho từng vai trò trong hệ thống:</p>
             <div class="sb-help-flow">
-                <strong>01 · Người đặt phòng</strong>
-                <p>Tìm phòng → Chi tiết → Đặt phòng → Theo dõi yêu cầu.</p>
+                <strong>01 · Giảng viên / Sinh viên</strong>
+                <p>Tìm phòng trống → Xem chi tiết → Gửi yêu cầu đặt phòng → Theo dõi trạng thái &amp; thông báo.</p>
                 <strong>02 · Nhân viên quản lý</strong>
-                <p>Yêu cầu đặt phòng → Chi tiết → Phê duyệt hoặc từ chối.</p>
+                <p>Quản lý phòng/danh mục → Xem yêu cầu đặt phòng → Phê duyệt hoặc từ chối kèm lý do.</p>
                 <strong>03 · Quản trị viên</strong>
-                <p>Quản lý phòng → Thêm phòng → Lưu → Xem danh sách.</p>
+                <p>Quản lý tài khoản, danh mục, báo cáo thống kê, dự báo AI ML.NET và cài đặt hệ thống.</p>
             </div>
             <div class="sb-info-note">
-                Hệ thống đang kết nối API thực tế. Dữ liệu hiển thị là dữ liệu thật từ cơ sở dữ liệu.
+                <i class="bi bi-info-circle"></i>
+                <span>Hệ thống đang kết nối trực tiếp SpaceBook RESTful API và cơ sở dữ liệu SQL Server.</span>
             </div>
         </div>
     </div>
@@ -265,7 +304,10 @@
         "user" => "person",
         "users" => "people",
         "building" => "building",
+        "book" => "tags",
+        "monitor" => "pc-display",
         "chart" => "bar-chart-line",
+        "robot" => "cpu",
         "settings" => "gear",
         "search" => "search",
         _ => "circle"

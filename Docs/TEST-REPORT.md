@@ -57,6 +57,19 @@
 3. **Lỗi đọc file `.zip` hỏng có thể gây `500`:** Đã bọc `try-catch` khi load `.zip` trong `RoomForecastService.GetForecastAsync()` để trả `HasModel = false` an toàn.
 
 ### Còn tồn tại / Ngoài phạm vi cụm Khoa (cần lưu ý khi bàn giao)
-1. **Cụm Tài `TASK-05` (`MyBookings`, `Calendar`):** Hiện `MyBookingsController` và `CalendarController` ở MVC chưa nối API thật; trên working tree hiện tại `LichDatController.cs` (API) cần khôi phục lại 4 endpoint `mine`, `mine/{id}`, `cancel`, `calendar` (đã có ở commit `c7a835a` trước đó) và tích hợp thêm quy tắc `SoGioHuyTruoc` từ `tbCAIDAT`.
+1. ~~**Cụm Tài `TASK-05` (`MyBookings`, `Calendar`)**~~ → **Đã khôi phục và nghiệm thu ngày 2026-12-18** (xem Mục 5 bên dưới).
 2. **Chức năng xuất file Excel/CSV** ở `Requests/Index`, `Requests/History`, `Analytics/Index`: chưa triển khai.
-3. **Kiểm thử trực quan trên trình duyệt (Chrome DevTools):** Các kịch bản đã kiểm thử đầy đủ bằng HTTP/E2E script thực tế trên `SpaceBook.Web` + `SpaceBook.API` + SQL Server; chưa thực hiện bấm chuột trực tiếp trên trình duyệt cho biểu đồ JS/modal.
+3. **Kiểm thử trực quan trên trình duyệt (Chrome DevTools):** Các kịch bản đã kiểm thử đầy đủ bằng HTTP/E2E script thực tế trên `SpaceBook.Web` + `SpaceBook.API` + SQL Server; `chrome_devtools` MCP chưa khả dụng trong môi trường để bấm chuột trực tiếp trên trình duyệt cho FullCalendar/Chart.js/modal.
+
+---
+
+## 5. Kết quả Kiểm thử Khôi phục Lịch đặt cá nhân & Calendar (2026-12-18)
+
+| Nhóm / Test Case | Kết quả thực tế | Trạng thái |
+|---|---|---|
+| Không có JWT (`mine`, `mine/{id}`, `cancel`, `calendar`) | Cả 4 endpoint trả HTTP `401` | PASS |
+| Sinh viên `sv@demo.local` (`GET /api/lichdat/mine`, `/MyBookings/Index`, `/Detail/{id}`) | Chỉ nhận lịch của SV (gồm seed `A101`, `MaLich=1`), không thấy lịch GV (`MaLich=2`); `mine/2` trả `404`; `Detail/2` redirect `/MyBookings/Index`; `page=0` trả `400` | PASS |
+| Giảng viên `gv@demo.local` (`GET /api/lichdat/mine`, `/MyBookings/Index`) | Chỉ nhận lịch của GV (gồm seed `B101`, `MaLich=2`), không thấy lịch SV (`MaLich=1`) | PASS |
+| Lịch sử đặt phòng (`/MyBookings/History`) | Lịch tương lai không xuất hiện trong History; lịch đã hủy (`Huy`) và lịch đã kết thúc xuất hiện trong History; khi rỗng hiển thị `"Không có lịch đặt phù hợp."` | PASS |
+| Hủy lịch & `SoGioHuyTruoc` (`PUT /api/lichdat/{id}/cancel`, `/MyBookings/Cancel`) | Hủy lịch hợp lệ cập nhật `TrangThai='Huy'` trong SQL Server (không xóa dòng); hủy lại lần 2 trả `400`; hủy lịch người khác trả `404`; đặt `SoGioHuyTruoc=48` khiến `CoTheHuy=false`, ẩn nút Hủy trên UI và API trả `400`; lịch đã bắt đầu `CoTheHuy=false` và trả `400` | PASS |
+| Danh sách tòa nhà & sự kiện Calendar (`GET /api/rooms/options`, `GET /api/lichdat/calendar`, `/Calendar/Index`, `/Calendar/Events`) | Dropdown tòa nhà nạp đủ 3 tòa (`Tòa A`, `Tòa B`, `Tòa C`); SV/GV/Manager/Admin xem được `calendar` (`200`) và `/Calendar/Events` (`200`); khoảng `2030-10-25..27` trả `[1, 2]`; lọc `maToa=1` còn `A101`; khoảng trống `2099-01-01..31` trả `200 []`; không lộ PII (`mucDich`, `tenND`, `email`, `maND`, `ghiChu`) | PASS |

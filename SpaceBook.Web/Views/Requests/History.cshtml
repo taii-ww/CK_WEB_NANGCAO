@@ -36,12 +36,12 @@
 
 <section class="sb-panel">
     <!-- Filters -->
-    <form method="get" asp-controller="Requests" asp-action="History" style="display:flex; align-items:center; gap:12px; padding:20px; flex-wrap:wrap;">
-        <div style="position:relative; display:flex; align-items:center; flex:1; min-width:220px; max-width:350px; color:#94a0b2;">
-            <i class="bi bi-search" style="position:absolute; left:12px;"></i>
-            <input name="search" value="@search" placeholder="Tìm theo mã yêu cầu, người xử lý..." style="padding-left:38px; width:100%;" />
+    <form method="get" asp-controller="Requests" asp-action="History" class="sb-toolbar">
+        <div class="sb-search-box">
+            <i class="bi bi-search"></i>
+            <input name="search" value="@search" placeholder="Tìm theo mã yêu cầu, người xử lý..." />
         </div>
-        <select name="hanhDong" style="width:auto; font-size:11px;">
+        <select name="hanhDong" aria-label="Lọc theo hành động" style="width:auto; min-width:170px;">
             <option value="">Tất cả hành động</option>
             @if (hanhDong == "Duyet")
             {
@@ -60,12 +60,12 @@
                 <option value="TuChoi">Từ chối</option>
             }
         </select>
-        <input name="ngay" type="date" value="@ngay" style="width:auto;" />
+        <input name="ngay" type="date" aria-label="Lọc theo ngày duyệt" value="@ngay" style="width:auto;" />
         <button type="submit" class="btn-sb primary"><i class="bi bi-filter"></i> Lọc</button>
         <a class="btn-sb" href="@Url.Action("ExportHistory", "Requests", new { search, hanhDong, ngay })"><i class="bi bi-download"></i> Xuất CSV</a>
         @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(hanhDong) || !string.IsNullOrWhiteSpace(ngay))
         {
-            <a href="/Requests/History" class="btn-sb" style="text-decoration:none;">Đặt lại</a>
+            <a href="/Requests/History" class="btn-sb">Đặt lại</a>
         }
     </form>
 
@@ -86,9 +86,7 @@
                 @if (Model.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="6" style="text-align:center; padding:32px; color:#8b98aa;">
-                            Chưa có lịch sử xét duyệt phù hợp với bộ lọc hiện tại.
-                        </td>
+                        <td colspan="6" class="sb-empty-cell">Chưa có lịch sử xét duyệt phù hợp với bộ lọc hiện tại.</td>
                     </tr>
                 }
                 else
@@ -97,27 +95,27 @@
                     {
                         var isApprove = log.HanhDong == "Duyet";
                         var badge = isApprove ? "green" : "red";
-                        var icon = isApprove ? "check-circle" : "x-circle";
                         var actionText = isApprove ? "Phê duyệt" : "Từ chối";
                         var initials = string.Join("", log.TenAdmin.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(x => x[0]));
 
                         <tr>
-                            <td style="color:#8a96a8;">#@log.MaLog</td>
+                            <td><span class="sb-muted">#@log.MaLog</span></td>
                             <td>
                                 <a href="/Requests/Detail/@log.MaLich" class="sb-text-link">#@log.MaLich</a>
-                                <small style="display:block; color:#8b98aa; font-size:9px;">@log.KyHieuPhong · @log.TenNguoiDat</small>
+                                <small>@log.KyHieuPhong · @log.TenNguoiDat</small>
                             </td>
                             <td>
-                                <div style="display:flex; align-items:center; gap:9px;">
-                                    <span class="sb-avatar" style="width:29px;height:29px;border-width:0;font-size:9px;">@initials</span>
-                                    <div><strong>@log.TenAdmin</strong><small>@RoleLabel(log.VaiTroAdmin)</small></div>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <span class="sb-avatar" style="width:34px; height:34px; font-size:12px;">@initials</span>
+                                    <div>
+                                        <strong>@log.TenAdmin</strong>
+                                        <small>@RoleLabel(log.VaiTroAdmin)</small>
+                                    </div>
                                 </div>
                             </td>
-                            <td>
-                                <span class="sb-badge @badge"><i class="bi bi-@icon" style="margin-right:3px;"></i>@actionText</span>
-                            </td>
+                            <td><span class="sb-badge @badge">@actionText</span></td>
                             <td>@log.ThoiGianDuyet.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td style="color:#8a96a8; max-width:260px; white-space:normal;">
+                            <td style="max-width:300px; white-space:normal;">
                                 @(string.IsNullOrWhiteSpace(log.GhiChu) ? "—" : log.GhiChu)
                             </td>
                         </tr>
@@ -128,21 +126,20 @@
     </div>
 
     <!-- Pagination -->
-    <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #edf0f5; padding:16px 20px; font-size:10px; color:#8b98aa;">
+    <div class="sb-pagination">
         <span>Hiển thị @startItem–@endItem trong @Model.TotalCount bản ghi</span>
-        <div style="display:flex; gap:5px;">
+        <div class="sb-pagination-pages">
             @if (Model.Page > 1)
             {
-                <a href="@BuildUrl(Model.Page - 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">‹</a>
+                <a href="@BuildUrl(Model.Page - 1)" class="sb-page-btn">‹</a>
             }
             @for (var p = 1; p <= Model.TotalPages; p++)
             {
-                var activeStyle = p == Model.Page ? "background:#edf3ff; border-color:#d6e3ff; color:#2563eb;" : "";
-                <a href="@BuildUrl(p)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none; @activeStyle">@p</a>
+                <a href="@BuildUrl(p)" class="sb-page-btn @(p == Model.Page ? "active" : "")">@p</a>
             }
             @if (Model.Page < Model.TotalPages)
             {
-                <a href="@BuildUrl(Model.Page + 1)" class="btn-sb" style="min-width:29px; height:29px; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none;">›</a>
+                <a href="@BuildUrl(Model.Page + 1)" class="sb-page-btn">›</a>
             }
         </div>
     </div>

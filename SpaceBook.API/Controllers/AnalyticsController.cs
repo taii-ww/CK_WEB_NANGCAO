@@ -63,7 +63,7 @@ public class AnalyticsController : ControllerBase
         var currentWeekStart = StartOfWeekMonday(now).AddDays(weekOffset * 7);
         var currentWeekEnd = currentWeekStart.AddDays(7);
         var prevWeekStart = currentWeekStart.AddDays(-7);
-
+        // Lấy tất cả lịch đặt trong 2 tuần (tuần hiện tại và tuần trước), không tính lịch đã hủy
         var twoWeeksDates = await validBookingsQuery
             .Where(l => l.ThoiGianBatDau >= prevWeekStart && l.ThoiGianBatDau < currentWeekEnd)
             .Select(l => l.ThoiGianBatDau)
@@ -96,7 +96,7 @@ public class AnalyticsController : ControllerBase
             })
             .OrderByDescending(b => b.BookingCount)
             .ToListAsync();
-
+        // Lượt đặt gần đây của người dùng, không tính lịch đã hủy
         var recentBookings = await bookingsBaseQuery
             .OrderByDescending(l => l.NgayTao)
             .ThenByDescending(l => l.MaLich)
@@ -142,6 +142,7 @@ public class AnalyticsController : ControllerBase
         if (fromDate.HasValue && toDate.HasValue && fromDate.Value.Date > toDate.Value.Date)
             return BadRequest(new { message = "Ngày bắt đầu không được lớn hơn ngày kết thúc." });
 
+        // Lấy tất cả phòng, có thể lọc theo tòa nhà nếu maToa được cung cấp
         var roomsQuery = _context.TbPhongs.AsNoTracking().AsQueryable();
         if (maToa.HasValue && maToa.Value > 0)
             roomsQuery = roomsQuery.Where(p => p.MaToa == maToa.Value);
@@ -149,16 +150,17 @@ public class AnalyticsController : ControllerBase
         var totalAccounts = await _context.TbNguoidungs.AsNoTracking().CountAsync();
         var totalRooms = await roomsQuery.CountAsync();
         var activeRooms = await roomsQuery.CountAsync(p => p.TrangThai == "HoatDong");
-
+        // Lấy tất cả lịch đặt phòng, có thể lọc theo tòa nhà và khoảng thời gian nếu được cung cấp
         var bookingsQuery = _context.TbLichdats
             .AsNoTracking()
             .Include(l => l.MaPhongNavigation)
                 .ThenInclude(p => p.MaToaNavigation)
             .AsQueryable();
-
+        // Lọc theo tòa nhà nếu maToa được cung cấp
         if (maToa.HasValue && maToa.Value > 0)
             bookingsQuery = bookingsQuery.Where(l => l.MaPhongNavigation.MaToa == maToa.Value);
 
+        // Lọc lịch giao với khoảng thời gian đã chọn để có thể tính phần giờ bị cắt ở biên.
         var periodStart = fromDate?.Date ?? DateTime.MinValue;
         var periodEnd = toDate?.Date.AddDays(1) ?? DateTime.MaxValue;
         bookingsQuery = bookingsQuery.Where(l =>
@@ -188,6 +190,7 @@ public class AnalyticsController : ControllerBase
         // Tính tỷ lệ sử dụng phòng:
         // Công thức: (Tổng số giờ của lịch DaDuyet) / (Số phòng hoạt động * Giờ mở cửa/ngày * Số ngày trong kỳ) * 100
         var caiDat = await _context.TbCaidats.AsNoTracking().FirstOrDefaultAsync(c => c.MaCaiDat == 1);
+        // Tổng số giờ mở cửa trong ngày của hệ thống
         var dailyHours = caiDat != null
             ? (caiDat.GioDongCua - caiDat.GioMoCua).TotalHours
             : 14.0;
