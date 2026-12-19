@@ -1,10 +1,11 @@
 # TIẾN ĐỘ DỰ ÁN: QUẢN LÝ & ĐẶT LỊCH PHÒNG HỌC, PHÒNG HỌP
 
 - **Tài liệu đặc tả gốc:** `Docs/Function_Tech_LTW.txt` *(Lưu ý: danh sách chức năng ở Phần 3 là đề xuất ban đầu, có thể điều chỉnh linh hoạt trong quá trình làm)*
-- **Cập nhật lần cuối:** 2026-12-18 (khôi phục API lịch cá nhân/hủy/calendar, sửa route Calendar và bổ sung export CSV)
+- **Cập nhật lần cuối:** 2026-12-19 (sửa nút Sửa modal danh mục/phòng do JSON raw phá vỡ onclick)
 - **Giai đoạn hiện tại:** Giai đoạn 2–5 (đã hoàn thiện các luồng API/MVC chính; còn báo cáo, slide và kiểm thử tích hợp lại)
-- **Đang thực hiện:** Nghiệm thu lại MyBookings, Calendar, hủy lịch và export CSV sau khi sửa.
+- **Đang thực hiện:** Nghiệm thu lại các modal Sửa tài khoản, tòa nhà, loại phòng, thiết bị và phòng.
 - **Bước tiếp theo:** Chạy kiểm thử tích hợp trên DB seed mới, hoàn thiện báo cáo/slide và kịch bản demo.
+- **2026-12-18:** Tạo `Docs/BAO_CAO_SPACEBOOK.md` theo cấu trúc `MAUBAOCAO_LAPTRINHWEBNANGCAO.doc`, gồm bìa, tiêu chí đánh giá, phân tích–thiết kế, Mermaid Use Case/phân cấp/MVC/ERD, triển khai, placeholder ảnh giao diện, kết luận và bảng ánh xạ tiêu chí; nội dung đối chiếu với code/API/schema/test report thực tế.
 
 > Ghi chú lịch sử: Đợt 1B và các cụm TASK-01, TASK-02, TASK-03 đã hoàn thành; TASK-04 đã được triển khai gồm đặt phòng/tìm phòng trống và ML.NET `FastTree` theo `Docs/TASK-04-ML-Design.md`.
 

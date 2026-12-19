@@ -91,7 +91,7 @@
                                 <div class="sb-table-actions" style="justify-content:flex-end;">
                                     <a href="/Rooms/Detail/@r.MaPhong" class="btn-sb sm">Chi tiết</a>
                                     <button type="button" class="btn-sb sm"
-                                            onclick="openEditModal(@r.MaPhong, @Html.Raw(JsonSerializer.Serialize(r.KyHieu)), @Html.Raw(JsonSerializer.Serialize(r.TenPhong)), @r.MaToa, @r.MaLoai, '@(r.Tang?.ToString() ?? "")', @r.SucChua, @Html.Raw(JsonSerializer.Serialize(r.TrangThai)))">
+                                            onclick="openEditModal(@r.MaPhong, @JsonSerializer.Serialize(r.KyHieu), @JsonSerializer.Serialize(r.TenPhong), @r.MaToa, @r.MaLoai, '@(r.Tang?.ToString() ?? "")', @r.SucChua, @JsonSerializer.Serialize(r.TrangThai))">
                                         Sửa
                                     </button>
                                     <form method="post" asp-action="Delete" class="m-0">

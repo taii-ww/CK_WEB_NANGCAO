@@ -55,7 +55,7 @@
                             <td style="text-align:right;">
                                 <div class="sb-table-actions" style="justify-content:flex-end;">
                                     <button type="button" class="btn-sb sm"
-                                            onclick="openEditModal(@item.MaToa, @Html.Raw(JsonSerializer.Serialize(item.KyHieu)), @Html.Raw(JsonSerializer.Serialize(item.TenToa)), @Html.Raw(JsonSerializer.Serialize(item.DiaChi ?? "")), '@(item.SoTang?.ToString() ?? "")', @Html.Raw(JsonSerializer.Serialize(item.TrangThai)))">
+                                            onclick="openEditModal(@item.MaToa, @JsonSerializer.Serialize(item.KyHieu), @JsonSerializer.Serialize(item.TenToa), @JsonSerializer.Serialize(item.DiaChi ?? ""), '@(item.SoTang?.ToString() ?? "")', @JsonSerializer.Serialize(item.TrangThai))">
                                         Sửa
                                     </button>
                                     <form method="post" asp-controller="Entities" asp-action="Delete" class="m-0">

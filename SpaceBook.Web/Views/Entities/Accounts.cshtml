@@ -67,7 +67,7 @@
                             <td style="text-align:right;">
                                 <div class="sb-table-actions" style="justify-content:flex-end;">
                                     <button type="button" class="btn-sb sm"
-                                            onclick="openEditAccountModal(@item.MaND, @Html.Raw(JsonSerializer.Serialize(item.TenND)), @Html.Raw(JsonSerializer.Serialize(item.Email)), @Html.Raw(JsonSerializer.Serialize(item.DienThoai ?? "")), @Html.Raw(JsonSerializer.Serialize(item.VaiTro)), @Html.Raw(JsonSerializer.Serialize(item.TrangThai)))">
+                                            onclick="openEditAccountModal(@item.MaND, @JsonSerializer.Serialize(item.TenND), @JsonSerializer.Serialize(item.Email), @JsonSerializer.Serialize(item.DienThoai ?? ""), @JsonSerializer.Serialize(item.VaiTro), @JsonSerializer.Serialize(item.TrangThai))">
                                         Sửa
                                     </button>
                                     @if (item.TrangThai == "HoatDong")
